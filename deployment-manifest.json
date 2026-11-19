@@ -65,7 +65,7 @@
   },
   {
     "path": "deployment/demo_app/main.py",
-    "sha256": "a261c1eb430c27a04bd89aed71b0b9b8846d3764837569ffbf4b56614ec57240"
+    "sha256": "65a2400c3d6b0a50a035ab5be23c92ceb3c34bfaabaa7f867ae0837c16a70571"
   },
   {
     "path": "deployment/demo_app/mobile_api.py",
@@ -969,11 +969,11 @@
   },
   {
     "path": "deployment/demo_app/templates/competition_access.html",
-    "sha256": "f76c788e0ae6d78959ad00100d36c653995e30dbacf67f18148d79912605fd5c"
+    "sha256": "7d11e51512d272a5190e2d86da85e73eb54c1a8f762c420e1b5f494a045b3eac"
   },
   {
     "path": "tests/test_judge_access.py",
-    "sha256": "d713b68750f46947137097295d4a2a8fd046640f0d4574750c2e4a0f0f67b360"
+    "sha256": "5a89ddda72644e0861425a796f6942004a304c0563eee7b6aa0d3c3ddd9a71a1"
   },
   {
     "path": "deployment/demo_app/static/competition-access.js",

@@ -240,7 +240,8 @@ def login_page(request: Request, next: str = "/"):
     key = judge_access.configured_key()
     unlocked = judge_access.can_view(key, request.cookies.get(judge_access.COOKIE, ""))
     return render(request, "login.html", next_path=next, error=None, portal=None,
-                  judge_enabled=bool(key), judge_accounts=judge_access.accounts(key) if unlocked else [])
+                  judge_enabled=bool(key), judge_accounts=judge_access.accounts(key) if unlocked else [],
+                  judge_invite_path=f"/login#judge={judge_access.access_code(key)}" if key else "")
 
 
 @app.get("/login/judges", include_in_schema=False)
@@ -256,7 +257,8 @@ def unlock_judge_accounts(request: Request, csrf: str = Form(...), access_code: 
     verify_csrf(request, csrf)
     if not hmac.compare_digest(access_code.strip().encode(), judge_access.access_code(key).encode()):
         return render(request, "login.html", next_path="/", error=None, portal=None,
-                      judge_enabled=True, judge_error="This invitation did not match. Open the link from the project team.", response_status=403)
+                      judge_enabled=True, judge_error="This invitation did not match. Use the judge sign-in link below.",
+                      judge_invite_path=f"/login#judge={judge_access.access_code(key)}", response_status=403)
     response = RedirectResponse("/login#competition-access", status_code=303)
     response.set_cookie(judge_access.COOKIE, judge_access.disclosure_token(key), httponly=True,
                         samesite="strict", secure=request.url.scheme == "https",

@@ -11,6 +11,8 @@ def test_competition_credentials_are_disclosed_only_after_unlock(client, monkeyp
     assert login_page.url.path == "/login"
     assert "Competition judge access" in login_page.text
     assert all(account["password"] not in login_page.text for account in accounts)
+    assert f'href="/login#judge={judge_access.access_code(key)}"' in login_page.text
+    assert key not in login_page.text
 
     csrf = client.cookies["catatriage_csrf"]
     code = judge_access.access_code(key)
