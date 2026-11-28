@@ -5,7 +5,7 @@
   },
   {
     "path": "deployment/demo_app/account_security.py",
-    "sha256": "b91a9a37a23a5080806d555bc795f5aed8f2c3575d73677ce2e2c6bcbac540ff"
+    "sha256": "a3d4ff6dc191355bd7d1f15514a57bf2eccfb2cbc99669496d8aa3a79d210fae"
   },
   {
     "path": "deployment/demo_app/advisory.py",
@@ -53,7 +53,7 @@
   },
   {
     "path": "deployment/demo_app/google_auth.py",
-    "sha256": "e235e403d1a29c7dbd062c0515677b326bfda1a735f3baab8210a6daefc5b701"
+    "sha256": "e18be9d49c8f09bcb1b9b20666999307c8bf7fc4dde4c03487dc7e9059d8752a"
   },
   {
     "path": "deployment/demo_app/hospital.py",
@@ -65,7 +65,7 @@
   },
   {
     "path": "deployment/demo_app/main.py",
-    "sha256": "cca3446f9e52fe0cfb0f6cb588c37f4709ead8ee456d49822630cd338e86b44b"
+    "sha256": "f9f08add56f89327efd1b8da8e5b21cc76269d566133c3eb55538132f23575b0"
   },
   {
     "path": "deployment/demo_app/mobile_api.py",
@@ -153,7 +153,7 @@
   },
   {
     "path": "deployment/demo_app/static/identity.css",
-    "sha256": "8552867ff38074d0379ca27be0e51e741745f5fe7aa77dce7d425281f51f2cab"
+    "sha256": "34b7219f413b61acaa9b2d5005124c5ea28a721c1b1639cfa3b1128c19c83827"
   },
   {
     "path": "deployment/demo_app/static/responsive.css",
@@ -201,7 +201,7 @@
   },
   {
     "path": "deployment/demo_app/templates/base.html",
-    "sha256": "6ddbefc34e35c2ef04e513d55faba2a2410c08c521d834ae5c34511ac626752e"
+    "sha256": "6cc69a2a25130944b20d13b0b66784f3c414ba062e297bc29c2f2fd408d1f5ab"
   },
   {
     "path": "deployment/demo_app/templates/calendar.html",
@@ -253,7 +253,7 @@
   },
   {
     "path": "deployment/demo_app/templates/login.html",
-    "sha256": "de07cc327164c88376a5d07c8d82d324f7ae6a97d20d2b7bed96613b091c8d03"
+    "sha256": "6ad111bb3fbefab0bdcfdd76ff5a25b25d5e7c9dc6cde0429fe02f802aac58ea"
   },
   {
     "path": "deployment/demo_app/templates/mailbox.html",
@@ -956,19 +956,7 @@
     "sha256": "f0827d92be56d896e7d8b08f8524670f9f6d27fc7f5d7417cab7ab25491ceb62"
   },
   {
-    "path": "deployment/demo_app/judge_access.py",
-    "sha256": "eb8a9485841b65e468d25c1481e8b8b2d7e0c7e49ac8375332213646393ef522"
-  },
-  {
-    "path": "deployment/demo_app/templates/competition_access.html",
-    "sha256": "d26a7f7216c314aa2b7f488a278bb5f3a602ef9fa850904eb17b07665e8687df"
-  },
-  {
-    "path": "tests/test_judge_access.py",
-    "sha256": "53906e970f1d5d3ab3453d6c5eccfb3855981820fd3daac652d779d08501207b"
-  },
-  {
-    "path": "deployment/demo_app/static/competition-access.js",
-    "sha256": "63c7badf94ab18ddbdeadc14f99a34dd607efee13aace865467371d7f8825f0e"
+    "path": "tests/test_judge_access_removed.py",
+    "sha256": "917c565c9c1fe9fa0beb45612e853736747c046893e24605b57926fe9904159c"
   }
 ]

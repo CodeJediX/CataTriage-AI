@@ -11,6 +11,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import RedirectResponse
 
 from .database import audit, connection, now_iso
+from . import account_security
 
 router = APIRouter()
 
@@ -63,6 +64,8 @@ def google_callback(request: Request, code: str = "", state: str = "", error: st
             identity=con.execute("SELECT u.* FROM users u JOIN doctor_profiles d USING(username) WHERE lower(d.google_email)=? AND d.is_active=1",(claims["email"].lower(),)).fetchone()
             if identity:
                 con.execute("INSERT INTO google_identities(subject,username) VALUES(?,?)",(claims["sub"],identity["username"]))
+        if identity and identity["username"] in account_security.RETIRED_ACCOUNTS:
+            raise HTTPException(403, "This account is no longer available.")
         if not identity:
             con.execute("INSERT OR REPLACE INTO google_access_requests(subject,email,display_name,requested_at) VALUES(?,?,?,?)",
                 (claims["sub"],claims["email"],claims.get("name","Doctor"),now_iso()))

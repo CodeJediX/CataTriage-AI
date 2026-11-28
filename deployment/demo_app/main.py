@@ -33,7 +33,7 @@ from .google_auth import enabled as google_enabled, router as google_router
 from .settings import load_local_config, advisory_settings
 from agents.workflow import run_workflow
 from . import cloud_database, file_store
-from . import account_security, communications, account_management, firebase_mail, judge_access
+from . import account_security, communications, account_management, firebase_mail
 from .cloud_uploads import router as upload_router, restore as restore_uploads
 from .mobile_api import router as mobile_router
 from .enhancements import router as enhancements_router
@@ -115,7 +115,8 @@ def read_session(request: Request) -> dict | None:
             return None
         padded = raw + "=" * (-len(raw) % 4)
         data = json.loads(base64.urlsafe_b64decode(padded))
-        if data["exp"] < int(datetime.now().timestamp()) or data.get("r") not in ACTIVE_ROLES:
+        if (data["exp"] < int(datetime.now().timestamp()) or data.get("r") not in ACTIVE_ROLES
+                or data.get("u") in account_security.RETIRED_ACCOUNTS):
             return None
         with connection() as con:
             user=con.execute("SELECT role FROM users WHERE username=?",(data["u"],)).fetchone()
@@ -237,33 +238,7 @@ def android_apk(filename:str):
 
 @app.get("/login", response_class=HTMLResponse)
 def login_page(request: Request, next: str = "/"):
-    key = judge_access.configured_key()
-    unlocked = judge_access.can_view(key, request.cookies.get(judge_access.COOKIE, ""))
-    return render(request, "login.html", next_path=next, error=None, portal=None,
-                  judge_enabled=bool(key), judge_accounts=judge_access.accounts(key) if unlocked else [],
-                  judge_invite_path=f"/login#judge={judge_access.access_code(key)}" if key else "")
-
-
-@app.get("/login/judges", include_in_schema=False)
-def judge_sign_in():
-    return RedirectResponse("/login#competition-access", status_code=303)
-
-
-@app.post("/login/judges", include_in_schema=False)
-def unlock_judge_accounts(request: Request, csrf: str = Form(...), access_code: str = Form(..., max_length=128)):
-    key = judge_access.configured_key()
-    if not key:
-        raise HTTPException(404, "Competition access is unavailable.")
-    verify_csrf(request, csrf)
-    if not hmac.compare_digest(access_code.strip().encode(), judge_access.access_code(key).encode()):
-        return render(request, "login.html", next_path="/", error=None, portal=None,
-                      judge_enabled=True, judge_error="This invitation did not match. Use the judge sign-in link below.",
-                      judge_invite_path=f"/login#judge={judge_access.access_code(key)}", response_status=403)
-    response = RedirectResponse("/login#competition-access", status_code=303)
-    response.set_cookie(judge_access.COOKIE, judge_access.disclosure_token(key), httponly=True,
-                        samesite="strict", secure=request.url.scheme == "https",
-                        max_age=judge_access.ACCESS_SECONDS, path="/login")
-    return response
+    return render(request, "login.html", next_path=next, error=None, portal=None)
 
 
 @app.get("/login/{portal}", response_class=HTMLResponse)
@@ -285,6 +260,8 @@ def login(request: Request, username: str = Form(...), password: str = Form(...)
         if account_security.blocked(con,key): return render(request,"login.html",next_path=next_path,error="Too many attempts. Try again in 15 minutes.",portal=portal or None,response_status=429)
         canonical=doctor_account.resolve_login(con,username)
         row = con.execute("SELECT * FROM users WHERE username=?", (canonical,)).fetchone()
+        if row and row["username"] in account_security.RETIRED_ACCOUNTS:
+            row = None
         username=canonical or username
         security=account_security.state(con,username)
         profile=con.execute("SELECT is_active,email FROM doctor_profiles WHERE username=?",(username,)).fetchone() if row and row["role"]=="doctor" else None
@@ -332,7 +309,9 @@ def change_doctor_password(request: Request,username:str=Form(...,max_length=80)
         username=doctor_account.resolve_login(con,username) or username
         row=con.execute("SELECT u.*,d.email FROM users u JOIN doctor_profiles d USING(username) WHERE u.username=? AND u.role='doctor' AND d.is_active=1",(username,)).fetchone()
         security=account_security.state(con,username)
-        if not row or not verify_password(current_password,row["password_hash"]) or (security["must_change"] and security["temporary_expires"]<time.time()):
+        if (username in account_security.RETIRED_ACCOUNTS or not row
+                or not verify_password(current_password,row["password_hash"])
+                or (security["must_change"] and security["temporary_expires"]<time.time())):
             account_security.failed(con,key)
             return render(request,"password_change.html",error="The current credentials could not be verified. Expired temporary passwords require a new login email from the admin.",success=False,response_status=400)
         if security['firebase_linked']:
@@ -352,7 +331,6 @@ def logout(request: Request, csrf: str = Form(...)):
     verify_csrf(request, csrf)
     response = RedirectResponse("/login", status_code=303)
     response.delete_cookie("catatriage_session")
-    response.delete_cookie(judge_access.COOKIE, path="/login")
     return response
 
 

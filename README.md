@@ -8,7 +8,7 @@
 [Live website](https://catatriage-ai.vercel.app) · [Implementation report](docs/submission/Technical_Report.pdf) · [Two page summary](docs/submission/Two_Page_Summary.pdf) · [Android APK](output/android/CataTriage-Doctor-1.1.0.apk)
 
 ![Implementation](https://img.shields.io/badge/implementation-research%20prototype-087f78)
-![Local verification](https://img.shields.io/badge/local%20verification-112%20tests-163d43)
+![Local verification](https://img.shields.io/badge/local%20verification-114%20tests-163d43)
 ![Training](https://img.shields.io/badge/GPU-RTX%202050-163d43)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-087f78)
 
@@ -119,7 +119,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest tests -q
 ```
 
-The current source-only run passed 112 backend tests and skipped one optional raw-image smoke test because its source image is excluded; it still tests the packaged checkpoints and workflow. Browser tests also covered mobile layout, navigation chat and persistent scheduling alerts. These are recorded verification results, not a claim of clinical validation or a GitHub Actions run.
+The current source-only run passed 114 backend tests and skipped one optional raw-image smoke test because its source image is excluded; it still tests the packaged checkpoints and workflow. Browser tests also covered mobile layout, navigation chat and persistent scheduling alerts. These are recorded verification results, not a claim of clinical validation or a GitHub Actions run.
 
 ## Five minute judging walkthrough
 

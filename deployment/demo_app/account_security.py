@@ -2,6 +2,8 @@
 import hashlib
 import time
 
+RETIRED_ACCOUNTS = frozenset({"judge.admin", "judge.doctor", "judge.tech"})
+
 
 def state(con,username):
     row=con.execute("SELECT * FROM account_security WHERE username=?",(username,)).fetchone()
