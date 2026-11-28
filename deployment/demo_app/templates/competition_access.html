@@ -23,7 +23,7 @@
       {% endfor %}
     </div>
   {% else %}
-    <p id="competition-invite-status" role="status">Open the Admin, Doctor and Technician sign-ins to explore the complete competition workflow.</p>
+    <p id="competition-invite-status" role="status">Open the Admin and Doctor sign-ins to explore the complete competition workflow.</p>
     <a class="button primary" href="{{ judge_invite_path }}">Open judge sign-ins</a>
     {% if judge_error %}<div class="alert error" role="alert">{{ judge_error }}</div>{% endif %}
     <form id="competition-invite" action="/login/judges" method="post" hidden>

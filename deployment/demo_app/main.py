@@ -21,11 +21,11 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Resp
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from .database import DB_PATH, DOCTOR_IMAGE_DIR, UPLOAD_DIR, audit, connection, hash_password, initialize_database, now_iso, reset_database, verify_password
+from .database import ACTIVE_ROLES, DB_PATH, DOCTOR_IMAGE_DIR, UPLOAD_DIR, audit, connection, hash_password, initialize_database, now_iso, reset_database, verify_password
 from .model_provider import ImageValidationError, MODEL_ID, provider, validate_image_bytes
 from .real_models import real_provider
 from .eye_summary import summarize_eyes, partition_images
-from .role_databases import DOCTOR_DB_PATH, TECHNICIAN_DB_PATH, initialize_role_databases, role_connection, sync_doctor_directory
+from .role_databases import DOCTOR_DB_PATH, initialize_role_databases, role_connection, sync_doctor_directory
 from .lazy_synthetic import GRADE_NAMES, synthetic_provider
 from .advisory import suggest_surgery_date
 from .hospital import affected_bookings, doctor_available, leave_covers, require_assignment, reserve_surgery, send_whatsapp, validated_date, valid_time
@@ -115,7 +115,7 @@ def read_session(request: Request) -> dict | None:
             return None
         padded = raw + "=" * (-len(raw) % 4)
         data = json.loads(base64.urlsafe_b64decode(padded))
-        if data["exp"] < int(datetime.now().timestamp()):
+        if data["exp"] < int(datetime.now().timestamp()) or data.get("r") not in ACTIVE_ROLES:
             return None
         with connection() as con:
             user=con.execute("SELECT role FROM users WHERE username=?",(data["u"],)).fetchone()
@@ -268,15 +268,17 @@ def unlock_judge_accounts(request: Request, csrf: str = Form(...), access_code: 
 
 @app.get("/login/{portal}", response_class=HTMLResponse)
 def role_login_page(request: Request, portal: str, next: str = ""):
-    if portal not in {"doctor", "admin", "technician"}:
+    if portal not in ACTIVE_ROLES:
         raise HTTPException(404, "Unknown portal")
-    default_next = {"doctor":"/doctor", "admin":"/admin", "technician":"/support"}[portal]
+    default_next = {"doctor":"/doctor", "admin":"/admin"}[portal]
     return render(request, "login.html", next_path=next or default_next, error=None, portal=portal, login_username=request.query_params.get("username",""))
 
 
 @app.post("/login")
 def login(request: Request, username: str = Form(...), password: str = Form(...), csrf: str = Form(...), next_path: str = Form("/"), portal: str = Form("")):
     verify_csrf(request, csrf)
+    if portal and portal not in ACTIVE_ROLES:
+        raise HTTPException(404, "Unknown portal")
     with connection() as con:
         username=username.strip().lower()
         key=account_security.attempt_key(request,username)
@@ -286,7 +288,7 @@ def login(request: Request, username: str = Form(...), password: str = Form(...)
         username=canonical or username
         security=account_security.state(con,username)
         profile=con.execute("SELECT is_active,email FROM doctor_profiles WHERE username=?",(username,)).fetchone() if row and row["role"]=="doctor" else None
-        password_ok=bool(row and verify_password(password,row['password_hash']))
+        password_ok=bool(row and row["role"] in ACTIVE_ROLES and verify_password(password,row['password_hash']))
         if row and profile and profile[0] and profile['email'] and firebase_mail.api_key() and (security['firebase_linked'] or (security['firebase_pending'] and not password_ok)):
             try:
                 firebase_mail.verify_login(profile['email'],password,username)
@@ -653,38 +655,6 @@ def doctor_message(request: Request, case_id: str = Form(...), body: str = Form(
     return RedirectResponse("/doctor?message_status="+quote(delivery["detail"]), status_code=303)
 
 
-@app.get("/support", response_class=HTMLResponse)
-def support_dashboard(request: Request):
-    try:
-        require_user(request, "technician")
-    except HTTPException as exc:
-        if exc.status_code == 401:
-            return redirect_login("/support")
-        raise
-    with role_connection(TECHNICIAN_DB_PATH) as con:
-        registrations = con.execute("SELECT * FROM registrations ORDER BY id DESC LIMIT 12").fetchall()
-        checks = con.execute("SELECT * FROM quality_checks ORDER BY id DESC LIMIT 12").fetchall()
-        tickets = con.execute("SELECT * FROM support_tickets ORDER BY id DESC LIMIT 8").fetchall()
-    return render(request, "support.html", page="support", registrations=registrations, checks=checks, tickets=tickets)
-
-
-@app.post("/support/quality-check")
-async def support_quality_check(request: Request, case_id: str = Form(...), image: UploadFile | None = File(None), csrf: str = Form(...)):
-    user = require_user(request, "technician"); verify_csrf(request, csrf)
-    image=await _image_upload(request,image)
-    payload = await image.read()
-    _, meta = validate_image_bytes(payload)
-    width, height = int(meta["width"]), int(meta["height"])
-    quality = "pass" if min(width, height) >= 224 else "review"
-    feedback = "Technical checks passed; clinical image quality still requires clinician review." if quality == "pass" else "Resolution is below 224 px on one axis; recapture recommended."
-    with role_connection(TECHNICIAN_DB_PATH) as con:
-        con.execute("INSERT INTO quality_checks(case_id,filename,format,width,height,quality_status,feedback,checked_by,checked_at) VALUES(?,?,?,?,?,?,?,?,?)",
-                    (case_id.strip().upper(),Path(image.filename or "upload").name,meta["format"],width,height,quality,feedback,user["u"],datetime.now().isoformat(timespec="seconds")))
-    with connection() as con:
-        audit(con, user["u"], user["r"], "technical_quality_check", case_id.strip().upper(), f"{meta['format']} {width}x{height}; result={quality}; no diagnosis generated.")
-    return RedirectResponse("/support", status_code=303)
-
-
 @app.post("/doctor/review/{case_id}")
 def review_case(request: Request, case_id: str, decision: str = Form(...), tier: str = Form(""), reason: str = Form(...), csrf: str = Form(...)):
     user = require_user(request, "doctor"); verify_csrf(request, csrf)
@@ -799,8 +769,7 @@ async def registered_intake(request: Request, case_id: str = Form(...), modality
     symptoms: str = Form(""), notes: str = Form(""), illumination_type: str = Form("Diffuse Illumination"),
     left_images: list[UploadFile] = File([]), right_images: list[UploadFile] = File([]),
     unknown_images: list[UploadFile] = File([]), csrf: str = Form(...)):
-    user=require_user(request); verify_csrf(request,csrf)
-    if user["r"]=="admin": raise HTTPException(403,"Clinical intake requires a doctor or technician.")
+    user=require_user(request,"doctor"); verify_csrf(request,csrf)
     patient=require_assignment(user,case_id)
     if not patient: raise HTTPException(400,"Select a registered patient.")
     if modality not in {"fundus","slit_lamp"}: raise HTTPException(400,"Choose a supported modality.")

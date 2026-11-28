@@ -11,7 +11,6 @@ ACCESS_SECONDS = 4 * 60 * 60
 ROLES = (
     ("admin", "Hospital admin", "judge.admin", "/admin"),
     ("doctor", "Doctor", "judge.doctor", "/doctor"),
-    ("technician", "Technician / support", "judge.tech", "/support"),
 )
 
 

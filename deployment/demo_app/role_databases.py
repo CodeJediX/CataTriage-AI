@@ -9,14 +9,12 @@ from .database import DATA_DIR, LEGACY_ALIASES, SEED_CASES, now_iso
 from . import cloud_database
 
 DOCTOR_DB_PATH = DATA_DIR / "doctor_portal.sqlite3"
-TECHNICIAN_DB_PATH = DATA_DIR / "technician_support.sqlite3"
 
 
 @contextmanager
 def role_connection(path: Path):
-    if cloud_database.enabled() and path in {DOCTOR_DB_PATH, TECHNICIAN_DB_PATH}:
-        namespace="doctor" if path==DOCTOR_DB_PATH else "technician"
-        with cloud_database.connection(namespace) as con:
+    if cloud_database.enabled() and path == DOCTOR_DB_PATH:
+        with cloud_database.connection("doctor") as con:
             yield con
         return
     con = sqlite3.connect(path)
@@ -53,23 +51,6 @@ CREATE TABLE IF NOT EXISTS notifications(
  body TEXT NOT NULL, due_date TEXT, is_read INTEGER NOT NULL DEFAULT 0
 );
 """
-
-TECH_SCHEMA = """
-CREATE TABLE IF NOT EXISTS registrations(
- id INTEGER PRIMARY KEY AUTOINCREMENT, case_id TEXT NOT NULL, entered_by TEXT NOT NULL,
- completeness INTEGER NOT NULL, created_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS quality_checks(
- id INTEGER PRIMARY KEY AUTOINCREMENT, case_id TEXT NOT NULL, filename TEXT NOT NULL,
- format TEXT NOT NULL, width INTEGER NOT NULL, height INTEGER NOT NULL,
- quality_status TEXT NOT NULL, feedback TEXT NOT NULL, checked_by TEXT NOT NULL, checked_at TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS support_tickets(
- id INTEGER PRIMARY KEY AUTOINCREMENT, subject TEXT NOT NULL, status TEXT NOT NULL,
- owner TEXT NOT NULL, created_at TEXT NOT NULL
-);
-"""
-
 
 def _ensure_column(con: sqlite3.Connection, table: str, column: str, definition: str) -> None:
     columns = {row[1] for row in con.execute(f"PRAGMA table_info({table})")}
@@ -124,11 +105,3 @@ def initialize_role_databases(force_reset: bool = False) -> None:
             con.execute("INSERT INTO notifications(doctor_username,title,body,due_date) VALUES(?,?,?,?)", ("dr.maya","Follow-up due","Review fictional case DEMO-0001 before its appointment.",(date.today()+timedelta(days=2)).isoformat()))
         for old, seed in zip(LEGACY_ALIASES,SEED_CASES):
             con.execute("UPDATE patient_profiles SET full_name=? WHERE case_id=? AND full_name=?", (seed[1],seed[0],old+" Demo"))
-    with role_connection(TECHNICIAN_DB_PATH) as con:
-        con.executescript(TECH_SCHEMA)
-        if force_reset:
-            for table in ("registrations", "quality_checks", "support_tickets"):
-                con.execute(f"DELETE FROM {table}")
-        if con.execute("SELECT COUNT(*) FROM registrations").fetchone()[0] == 0:
-            con.execute("INSERT INTO registrations(case_id,entered_by,completeness,created_at) VALUES(?,?,?,?)", ("DEMO-0001","tech.alex",100,now_iso()))
-            con.execute("INSERT INTO support_tickets(subject,status,owner,created_at) VALUES(?,?,?,?)", ("Demo capture station calibration","Open","tech.alex",now_iso()))

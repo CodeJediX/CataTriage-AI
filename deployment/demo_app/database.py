@@ -15,6 +15,7 @@ UPLOAD_DIR = DATA_DIR / "uploads"
 DOCTOR_IMAGE_DIR = DATA_DIR / "doctor_profiles"
 DB_PATH = DATA_DIR / "hospital_admin.sqlite3"
 SCHEMA_VERSION = 3
+ACTIVE_ROLES = frozenset({"doctor", "admin"})
 LOCAL_TZ = timezone(timedelta(hours=5, minutes=30))
 
 
@@ -105,7 +106,7 @@ CREATE TABLE IF NOT EXISTS schema_version(version INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS users(
   username TEXT PRIMARY KEY,
   display_name TEXT NOT NULL,
-  role TEXT NOT NULL CHECK(role IN ('doctor','admin','technician')),
+  role TEXT NOT NULL CHECK(role IN ('doctor','admin')),
   password_hash TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS cases(
@@ -288,7 +289,6 @@ def initialize_database(db_path: Path | str = DB_PATH, force_reset: bool = False
                 ("dr.maya", "Dr Maya Perera", "doctor", hash_password(_initial_password("doctor", "demo-doctor"))),
                 ("dr.kamal", "Dr Kamal Silva", "doctor", hash_password(_initial_password("doctor", "demo-doctor"))),
                 ("admin.nila", "Nila Fernando", "admin", hash_password(_initial_password("admin", "demo-admin"))),
-                ("tech.alex", "Alex Fernando", "technician", hash_password(_initial_password("technician", "demo-tech"))),
             ]
             con.executemany("INSERT INTO users VALUES(?,?,?,?)", users)
         if con.execute("SELECT COUNT(*) FROM doctor_profiles").fetchone()[0] == 0:

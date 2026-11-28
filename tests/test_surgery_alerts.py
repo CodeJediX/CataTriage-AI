@@ -51,9 +51,6 @@ def test_pending_alerts_are_private_and_doctor_scoped(client, monkeypatch):
     login(client, 'admin.nila', 'demo-admin')
     assert client.get('/api/surgery/pending').json()['count'] == 1
     assert 'Choose a date' in client.get('/surgery/pending').text
-    login(client, 'tech.alex', 'demo-tech')
-    assert client.get('/api/surgery/pending').json()['count'] == 1
-    assert 'Choose a date' not in client.get('/surgery/pending').text
     login(client, 'dr.kamal', 'demo-doctor')
     assert client.get('/api/surgery/pending').json()['count'] == 0
     assert 'DEMO-0001' not in client.get('/surgery/pending').text

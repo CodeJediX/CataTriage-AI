@@ -28,9 +28,7 @@ def test_assistant_navigation_is_role_scoped_and_never_executes_actions(client):
     assert ask(client,csrf,'pending surgery dates').json()['links'][0]['href']=='/surgery/pending'
     login(client,'admin.nila','demo-admin')
     assert '/admin/accounts' in [x['href'] for x in client.get('/api/assistant/menu').json()['links']]
-    login(client,'tech.alex','demo-tech')
-    links=client.get('/api/assistant/menu').json()['links']
-    assert not any(x['href'].startswith('/admin') or x['href']=='/doctor/profile' for x in links)
+    assert not any(x['href'].startswith('/support') for x in client.get('/api/assistant/menu').json()['links'])
 
 
 def test_assistant_explanations_are_current_and_not_medical_decisions(client):

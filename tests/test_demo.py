@@ -15,7 +15,7 @@ from PIL import Image
 
 from deployment.demo_app.database import DB_PATH, initialize_database
 from deployment.demo_app.main import app
-from deployment.demo_app.role_databases import DOCTOR_DB_PATH, TECHNICIAN_DB_PATH
+from deployment.demo_app.role_databases import DOCTOR_DB_PATH
 from agents.workflow import run_workflow
 from deployment.demo_app.model_provider import (
     CHECKPOINT,
@@ -34,16 +34,13 @@ def client(tmp_path, monkeypatch):
     from deployment.demo_app import database, role_databases, main, hospital, google_auth
     isolated_db = tmp_path / "hospital.sqlite3"
     doctor_db = tmp_path / "doctors.sqlite3"
-    tech_db = tmp_path / "technicians.sqlite3"
     original_connection = database.connection
     isolated_connection = lambda db_path=None: original_connection(db_path or isolated_db)
     for module in (main,hospital,google_auth,database):
         monkeypatch.setattr(module,"connection",isolated_connection)
     for module in (main,hospital,role_databases):
         monkeypatch.setattr(module,"DOCTOR_DB_PATH",doctor_db)
-    for module in (main,role_databases):
-        monkeypatch.setattr(module,"TECHNICIAN_DB_PATH",tech_db)
-    for name,value in (("DB_PATH",isolated_db),("DOCTOR_DB_PATH",doctor_db),("TECHNICIAN_DB_PATH",tech_db)):
+    for name,value in (("DB_PATH",isolated_db),("DOCTOR_DB_PATH",doctor_db)):
         monkeypatch.setattr(sys.modules[__name__],name,value)
     monkeypatch.setattr(main,"initialize_database",lambda: initialize_database(isolated_db))
     monkeypatch.setattr(main,"reset_database",lambda: initialize_database(isolated_db,force_reset=True))
@@ -155,9 +152,9 @@ def test_doctor_only_approval_and_admin_cannot_edit_tier(client: TestClient):
 
 def test_admin_schedule_requires_approved_tier(client: TestClient):
     csrf = login(client, "admin.nila", "demo-admin")
-    response = client.post("/queue/DEMO-0007/schedule", data={"scheduled_date":"2026-11-12","slot":"10:00","csrf":csrf})
+    response = client.post("/queue/DEMO-0007/schedule", data={"scheduled_date":future_workday(),"slot":"10:00","csrf":csrf})
     assert response.status_code == 403
-    response = client.post("/queue/DEMO-0001/schedule", data={"scheduled_date":"2026-11-12","slot":"10:00","csrf":csrf}, follow_redirects=False)
+    response = client.post("/queue/DEMO-0001/schedule", data={"scheduled_date":future_workday(),"slot":"10:00","csrf":csrf}, follow_redirects=False)
     assert response.status_code == 303
     with sqlite3.connect(DB_PATH) as con:
         assert con.execute("SELECT approved_tier FROM cases WHERE case_id='DEMO-0001'").fetchone()[0] == "Tier 1"
@@ -209,15 +206,49 @@ def test_slit_lamp_intake_persists_real_research_result(client: TestClient):
     assert image_path.endswith(".png")
 
 
-def test_three_role_portals_and_role_isolation(client: TestClient):
+def test_two_role_portals_and_role_isolation(client: TestClient):
+    page = client.get("/login")
+    assert page.status_code == 200
+    assert page.text.count('class="portal-card"') == 2
+    assert "Technician" not in page.text
     assert client.get("/login/doctor").status_code == 200
     assert client.get("/login/admin").status_code == 200
-    assert client.get("/login/technician").status_code == 200
-    csrf = login(client, "tech.alex", "demo-tech")
-    assert client.get("/support").status_code == 200
+    assert client.get("/login/technician").status_code == 404
+    assert client.get("/support").status_code == 404
+    assert client.post("/support/quality-check").status_code == 404
+    login(client)
+    assert client.get("/admin").status_code == 403
+    login(client, "admin.nila", "demo-admin")
     assert client.get("/doctor").status_code == 403
-    assert client.get("/queue").status_code == 403
-    assert DOCTOR_DB_PATH.exists() and TECHNICIAN_DB_PATH.exists() and DB_PATH.exists()
+    assert DOCTOR_DB_PATH.exists() and DB_PATH.exists()
+    assert not (DOCTOR_DB_PATH.parent / "technician_support.sqlite3").exists()
+    with sqlite3.connect(DB_PATH) as con:
+        assert {row[0] for row in con.execute("SELECT DISTINCT role FROM users")} == {"admin", "doctor"}
+
+
+def test_retired_role_password_and_old_sessions_cannot_access_the_app(client):
+    from deployment.demo_app import main
+    from deployment.demo_app.database import hash_password
+
+    # Model a database created before the two-role change, including a valid old password.
+    with sqlite3.connect(DB_PATH) as con:
+        con.execute("PRAGMA ignore_check_constraints=ON")
+        con.execute("INSERT INTO users VALUES(?,?,?,?)",
+                    ("legacy.operator", "Retired account", "technician", hash_password("old-password")))
+    client.get("/login")
+    csrf = client.cookies["catatriage_csrf"]
+    refused = client.post("/login", data={"username": "legacy.operator", "password": "old-password", "csrf": csrf})
+    assert "Those credentials do not match" in refused.context["error"]
+    assert "catatriage_session" not in client.cookies
+    assert client.post("/login", data={"username": "legacy.operator", "password": "old-password",
+                                      "portal": "technician", "csrf": csrf}).status_code == 404
+    token = main.make_session("legacy.operator", "technician", "Retired account")
+    client.cookies.set("catatriage_session", token)
+    for path in ("/admin", "/doctor", "/cases", "/calendar"):
+        assert client.get(path, follow_redirects=False).status_code == 303
+    assert client.get("/api/assistant/menu").status_code == 401
+    assert client.get("/api/surgery/pending").status_code == 401
+    assert client.get("/api/mobile/me").status_code == 401
 
 
 def test_doctor_workspace_search_and_local_message(client: TestClient):
@@ -459,7 +490,7 @@ def test_cloud_chunk_upload_binding_and_persistent_bytes(client,monkeypatch,tmp_
         CREATE TABLE upload_chunks(upload_id TEXT REFERENCES pending_uploads(id) ON DELETE CASCADE,chunk_index INTEGER,content BLOB,PRIMARY KEY(upload_id,chunk_index));
         """)
     monkeypatch.setattr(cloud_database,"enabled",lambda:True)
-    monkeypatch.setattr(cloud_database,"connection",lambda namespace="hospital":main.connection({"doctor":main.DOCTOR_DB_PATH,"technician":main.TECHNICIAN_DB_PATH}.get(namespace)))
+    monkeypatch.setattr(cloud_database,"connection",lambda namespace="hospital":main.connection({"doctor":main.DOCTOR_DB_PATH}.get(namespace)))
     # SQLite locks an entire file, unlike Postgres. Use an independent file for
     # blob persistence so this unit fixture can model concurrent table writes.
     from types import SimpleNamespace

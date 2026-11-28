@@ -22,7 +22,7 @@ def main():
         from deployment.demo_app.real_models import RealModelProvider
         with TestClient(app) as client:
             assert client.get('/health').status_code==200
-            for user,password,home in [('dr.maya','demo-doctor','/doctor'),('admin.nila','demo-admin','/admin'),('tech.alex','demo-tech','/support')]:
+            for user,password,home in [('dr.maya','demo-doctor','/doctor'),('admin.nila','demo-admin','/admin')]:
                 client.get('/login');csrf=client.cookies['catatriage_csrf']
                 result=client.post('/login',data={'username':user,'password':password,'csrf':csrf,'next_path':home})
                 assert result.status_code==200 and str(result.url).endswith(home)
@@ -35,7 +35,7 @@ def main():
             provider=RealModelProvider();provider.load_tabular();provider.load_fusion()
             assert provider._tabular_saved['model_id'].endswith('_v2')
             assert provider._fusion_saved['model_id'].endswith('_v2')
-        print(json.dumps({'fresh_local_start':'passed','roles':3,'navigation_chat':'passed','csrf':'passed','both_model_checkpoints':'loaded','external_services_required':False,'raw_training_data_required':False,'live_records_changed':0}))
+        print(json.dumps({'fresh_local_start':'passed','roles':2,'navigation_chat':'passed','csrf':'passed','both_model_checkpoints':'loaded','external_services_required':False,'raw_training_data_required':False,'live_records_changed':0}))
 
 
 if __name__=='__main__':main()

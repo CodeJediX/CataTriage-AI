@@ -108,7 +108,7 @@ def test_native_chunk_upload_cannot_cross_user_or_form(client,monkeypatch,tmp_pa
     blob=tmp_path/'blobs.sqlite3'
     with main.connection(blob) as con: con.execute('CREATE TABLE file_objects(object_key TEXT PRIMARY KEY,content BLOB)')
     monkeypatch.setattr(cloud_database,'enabled',lambda:True)
-    monkeypatch.setattr(cloud_database,'connection',lambda namespace='hospital':main.connection({'doctor':main.DOCTOR_DB_PATH,'technician':main.TECHNICIAN_DB_PATH}.get(namespace)))
+    monkeypatch.setattr(cloud_database,'connection',lambda namespace='hospital':main.connection({'doctor':main.DOCTOR_DB_PATH}.get(namespace)))
     monkeypatch.setattr(file_store,'cloud_database',SimpleNamespace(enabled=lambda:True,connection=lambda:main.connection(blob)))
     monkeypatch.setattr(file_store,'APP_DIR',main.APP_DIR)
     monkeypatch.setattr(main.real_provider,'analyze_fusion',lambda *args:{'status':'not_available','reason':'Isolated upload test','urgency':None})

@@ -17,11 +17,11 @@
   },
   {
     "path": "deployment/demo_app/cloud_database.py",
-    "sha256": "a0d9716daff2a196ce7ebb743797da83ce1dd40e0cb0d651f0e115462bcdd4bd"
+    "sha256": "b30f613e5874573bde9a50775d6b3150fafa8fed988554585a3c41eafd348939"
   },
   {
     "path": "deployment/demo_app/cloud_uploads.py",
-    "sha256": "36a00b5f55a087f1a940c3cf2da65df457572f480df6e452d81e9588a5888e9f"
+    "sha256": "90a69d7e4bc76a823d5127b289d67a47c47bf8c924aa247e63580afc2ad6fb23"
   },
   {
     "path": "deployment/demo_app/communications.py",
@@ -29,7 +29,7 @@
   },
   {
     "path": "deployment/demo_app/database.py",
-    "sha256": "041056910fc709165425e605d1b2632866ea4f267b9eacf4538cd40c452f1328"
+    "sha256": "0f27f7afa43033c5054c9aac15e3622bf3817c79a96eb2737ec6d34534bd7e59"
   },
   {
     "path": "deployment/demo_app/doctor_account.py",
@@ -65,7 +65,7 @@
   },
   {
     "path": "deployment/demo_app/main.py",
-    "sha256": "65a2400c3d6b0a50a035ab5be23c92ceb3c34bfaabaa7f867ae0837c16a70571"
+    "sha256": "cca3446f9e52fe0cfb0f6cb588c37f4709ead8ee456d49822630cd338e86b44b"
   },
   {
     "path": "deployment/demo_app/mobile_api.py",
@@ -89,7 +89,7 @@
   },
   {
     "path": "deployment/demo_app/role_databases.py",
-    "sha256": "632fbdb38f25c95868ef1650c95660b8aa565f1b3f9c6107f10effbf674d55e0"
+    "sha256": "25e8585c8a34912e856b4910267f3d326c472a9cb7ee0a8224f65fd7e5fb40c5"
   },
   {
     "path": "deployment/demo_app/settings.py",
@@ -101,7 +101,7 @@
   },
   {
     "path": "deployment/demo_app/surgery_alerts.py",
-    "sha256": "a4db066340c865075391a40fcbf3c9025a7d8a0319bd9f5c98b404c45d65b1b3"
+    "sha256": "eb669d98bb303f561ac38c0c3c7951c6dccb4ae84cf27bdd5153ef055d97fd75"
   },
   {
     "path": "deployment/demo_app/synthetic_models.py",
@@ -113,7 +113,7 @@
   },
   {
     "path": "deployment/demo_app/workspace_assistant.py",
-    "sha256": "c7967e0b6e592c83f59553f8f05eaa79e5490b172dd0853cc8a067c3c0fa5338"
+    "sha256": "67d7dc2325f1bc8e61b9ca5c021c17efeb69ed1bf7f0f0b56cb33483d971d67a"
   },
   {
     "path": "deployment/demo_app/__init__.py",
@@ -201,7 +201,7 @@
   },
   {
     "path": "deployment/demo_app/templates/base.html",
-    "sha256": "29a7a1773806808bc8a98de8a50ba01d506d5e168216834ef01a89a7183c544d"
+    "sha256": "6ddbefc34e35c2ef04e513d55faba2a2410c08c521d834ae5c34511ac626752e"
   },
   {
     "path": "deployment/demo_app/templates/calendar.html",
@@ -253,7 +253,7 @@
   },
   {
     "path": "deployment/demo_app/templates/login.html",
-    "sha256": "805e3a82ea988db1c4c8a896245c33139d87207bdd4e14516a83a510facbd360"
+    "sha256": "de07cc327164c88376a5d07c8d82d324f7ae6a97d20d2b7bed96613b091c8d03"
   },
   {
     "path": "deployment/demo_app/templates/mailbox.html",
@@ -302,10 +302,6 @@
   {
     "path": "deployment/demo_app/templates/simulation.html",
     "sha256": "5b0c493735fc969a745e3ca873877c4790931f1bf46bd60dd5c2e5047561644c"
-  },
-  {
-    "path": "deployment/demo_app/templates/support.html",
-    "sha256": "9962529ec2cad62d87e25561854a3a65c077c79d34bc8c15886bab5df2294615"
   },
   {
     "path": "agents/workflow.py",
@@ -493,11 +489,11 @@
   },
   {
     "path": "tools/judge_smoke.py",
-    "sha256": "011c059e2e0757bd79eaa1e9b911833a6f2ba3948c713201b9dc1600db321b60"
+    "sha256": "245e92e5368fcffd127c49986c136e4a97fc2a29a04b9f8ca60dc3510e5c6955"
   },
   {
     "path": "docs/competition/CONFIGURATION.md",
-    "sha256": "9ef13c5f8e5c615a8921d088faa9fb25d38716618b68e825fffb4bb41424fcd5"
+    "sha256": "5ed9dab86447a5ee493a51a623a3968376dfdb54159b987575604926861f8695"
   },
   {
     "path": "docs/competition/DATA_PROVENANCE.md",
@@ -509,11 +505,11 @@
   },
   {
     "path": "docs/competition/PROPOSAL_COMPARISON.md",
-    "sha256": "568431b00cc5c3003e8e6c70cd562be469bd57278f7c37bea31304799669365f"
+    "sha256": "7fd085001f774a70025ed13cc2056b6e430db409c75a694494c24cbc5d9450f3"
   },
   {
     "path": "docs/competition/REPRODUCIBILITY.md",
-    "sha256": "38cf253cba3c205dd4dcc6c606112143390c613a2bbf12b7e7bc4c87d3db2b82"
+    "sha256": "386a48d416a8ab27d7c368b0f0afc4980b3b33fa9e3ca3f44fc38be58df60a13"
   },
   {
     "path": "docs/competition/THIRD_PARTY_NOTICES.md",
@@ -541,11 +537,7 @@
   },
   {
     "path": "docs/competition/assets/repository-banner.svg",
-    "sha256": "cc288c5fdd62d1a09def441b5cc3a6dd474c358b29431546d9a8b5ec2e661c11"
-  },
-  {
-    "path": "docs/competition/assets/support-workspace.png",
-    "sha256": "0653f92b8cb79decd75177322d81b92ec2240eccf096d6a92f1b50d499edafda"
+    "sha256": "1d073fed567038c3ab6c6d578048dd49323477e576065b3887b6c62c0e465f6e"
   },
   {
     "path": "docs/submission/Technical_Report.docx",
@@ -553,7 +545,7 @@
   },
   {
     "path": "docs/submission/Technical_Report.pdf",
-    "sha256": "52cfc9697abc07ca8ee1f07c2cfa0852076b871dba63600881d7cf012aef1667"
+    "sha256": "5db11a285f469963c18d7e54389311c6688359eed31e8c61b614d2d49cf7df15"
   },
   {
     "path": "docs/submission/Two_Page_Summary.docx",
@@ -561,7 +553,7 @@
   },
   {
     "path": "docs/submission/Two_Page_Summary.pdf",
-    "sha256": "240fe2561ff2283738f163a66733cb4a8de8312cd6f4eede8cea486f4a7947ad"
+    "sha256": "77a281ae6c59f19bc1946a0b3d4a149f6ccd20499648ddaead3177af3c223798"
   },
   {
     "path": "tests/conftest.py",
@@ -581,7 +573,7 @@
   },
   {
     "path": "tests/test_demo.py",
-    "sha256": "e1bd1601887832b35eed36f2a87b8720ca4da7d006b3ab3b0a3624f8450bfc9f"
+    "sha256": "612dc1a864ea2e02c86fcd0879fbf4b6dc6d380abb524479d6432d50d8c5f881"
   },
   {
     "path": "tests/test_doctor_communications.py",
@@ -597,7 +589,7 @@
   },
   {
     "path": "tests/test_mobile_api.py",
-    "sha256": "2facf3d2b9b9d914a20e4a4ae1509614f522969de3ed779b1a9b4ad26137679a"
+    "sha256": "9c70df0757f078c19b80d1bb515fe22545d07eb264341ea37718859f7ee03381"
   },
   {
     "path": "tests/test_profile_month_planning.py",
@@ -605,7 +597,7 @@
   },
   {
     "path": "tests/test_surgery_alerts.py",
-    "sha256": "2b6d7cca1ef2dc03ef2c2b5f74e3df7ce77c9c57313eb7592ad2d1e861bf5678"
+    "sha256": "9b691ce94441472522d34d5219ad89717bbf25fd5a671458c7f0c4d1cf92b1fe"
   },
   {
     "path": "tests/test_tuned_models.py",
@@ -613,7 +605,7 @@
   },
   {
     "path": "tests/test_workspace_assistant.py",
-    "sha256": "d2c192eb71fabf9745cbde715c1c8f607192081ed5500d6cee2ed0481115c122"
+    "sha256": "55d3d85efcc30f3d26205b75148d46bb5cbf8c8f580b3614cf6960fd936287b0"
   },
   {
     "path": "data_splits/retina_four_class/retina_split_manifest.csv",
@@ -965,15 +957,15 @@
   },
   {
     "path": "deployment/demo_app/judge_access.py",
-    "sha256": "3bd4b5d0b3f214411c003befc9dd86fab0767eeae1fec24ec4f528928a82a437"
+    "sha256": "eb8a9485841b65e468d25c1481e8b8b2d7e0c7e49ac8375332213646393ef522"
   },
   {
     "path": "deployment/demo_app/templates/competition_access.html",
-    "sha256": "7d11e51512d272a5190e2d86da85e73eb54c1a8f762c420e1b5f494a045b3eac"
+    "sha256": "d26a7f7216c314aa2b7f488a278bb5f3a602ef9fa850904eb17b07665e8687df"
   },
   {
     "path": "tests/test_judge_access.py",
-    "sha256": "5a89ddda72644e0861425a796f6942004a304c0563eee7b6aa0d3c3ddd9a71a1"
+    "sha256": "53906e970f1d5d3ab3453d6c5eccfb3855981820fd3daac652d779d08501207b"
   },
   {
     "path": "deployment/demo_app/static/competition-access.js",

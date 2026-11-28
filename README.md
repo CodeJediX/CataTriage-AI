@@ -8,7 +8,7 @@
 [Live website](https://catatriage-ai.vercel.app) · [Implementation report](docs/submission/Technical_Report.pdf) · [Two page summary](docs/submission/Two_Page_Summary.pdf) · [Android APK](output/android/CataTriage-Doctor-1.1.0.apk)
 
 ![Implementation](https://img.shields.io/badge/implementation-research%20prototype-087f78)
-![Local verification](https://img.shields.io/badge/local%20verification-110%20tests-163d43)
+![Local verification](https://img.shields.io/badge/local%20verification-112%20tests-163d43)
 ![Training](https://img.shields.io/badge/GPU-RTX%202050-163d43)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-087f78)
 
@@ -34,9 +34,10 @@ CataTriage AI combines two models trained on real retrospective research data wi
 
 ## What is implemented
 
+The current application has two roles. Admin registers and assigns patients. Doctor records clinical information, uploads images and reviews the analysis. Reports dated October 2026 describe the original competition submission snapshot.
+
 - **Doctor workspace:** assigned patients, clinical notes, original left/right/unknown-side uploads, model results, reports, Inbox/Sent, leave, calendar and profile/password management.
 - **Hospital admin:** account and patient management, approved queue, capacity, leave, audit history, month-to-date scheduling and optional AI slot explanations.
-- **Technician/support:** structured registration, original image capture/upload and immediate technical quality feedback.
 - **Persistent red bell:** counts doctor-approved months awaiting an exact date; reading it does not clear it. Doctors see their own assigned cases.
 - **Workspace guide:** role-specific navigation chat, quick actions, four-agent help, current model metrics and a capture checklist. This guide is built-in, not an external LLM.
 - **Android doctor app:** native Java UI, camera/gallery, API inference, doctor review, month approval, messages and PDF export. Inference runs on the server; there is no offline model.
@@ -48,7 +49,6 @@ All records in these images are isolated fictional fixtures.
 
 ![Doctor workspace](docs/competition/assets/doctor-workspace.png)
 ![Hospital admin](docs/competition/assets/admin-workspace.png)
-![Technician support](docs/competition/assets/support-workspace.png)
 
 </details>
 
@@ -69,7 +69,7 @@ flowchart LR
   A -. optional candidate ranking .-> L[Gemma free endpoint and configured fallback]
 ```
 
-The web app uses Python, FastAPI, Jinja2 and local CSS/JavaScript. PyTorch and NumPy run inference on CPU or CUDA. GPU CatBoost trees are exported as numeric arrays, so the hosted app needs no CatBoost library. Local storage uses three SQLite files; cloud storage uses three private Supabase schemas, not three separate hosted database servers. Vercel hosts the Python app. Firebase supports the optional doctor email setup flow.
+The web app uses Python, FastAPI, Jinja2 and local CSS/JavaScript. PyTorch and NumPy run inference on CPU or CUDA. GPU CatBoost trees are exported as numeric arrays, so the hosted app needs no CatBoost library. Local storage uses separate hospital and doctor SQLite files. Cloud mode uses private hospital and doctor Supabase schemas. Vercel hosts the Python app. Firebase supports the optional doctor email setup flow.
 
 ## Measured model results
 
@@ -108,7 +108,6 @@ Open **http://127.0.0.1:8000/login**. Without cloud configuration, the app creat
 | --- | --- | --- |
 | Doctor | `dr.maya` | `demo-doctor` |
 | Hospital admin | `admin.nila` | `demo-admin` |
-| Technician/support | `tech.alex` | `demo-tech` |
 
 These are public **local fixture credentials**, not the hosted website passwords. Hosted access requires an authorized account; no production password is distributed.
 
@@ -120,7 +119,7 @@ python -m pip install -r requirements-dev.txt
 python -m pytest tests -q
 ```
 
-The full workspace run passed 110 backend tests. A source-only checkout skips one optional raw-image smoke test when its source image is absent; it still tests the packaged checkpoints and workflow. Browser tests also covered mobile layout, navigation chat and persistent scheduling alerts. These are recorded verification results, not a claim of clinical validation or a GitHub Actions run.
+The current source-only run passed 112 backend tests and skipped one optional raw-image smoke test because its source image is excluded; it still tests the packaged checkpoints and workflow. Browser tests also covered mobile layout, navigation chat and persistent scheduling alerts. These are recorded verification results, not a claim of clinical validation or a GitHub Actions run.
 
 ## Five minute judging walkthrough
 

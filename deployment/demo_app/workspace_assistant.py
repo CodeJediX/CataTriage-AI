@@ -24,10 +24,6 @@ ROLE_LINKS = {
         'inbox': ('Inbox & announcements', '/admin/messages', ('inbox','message','messages','chat','sent','announcement')),
         'months': ('Approved surgery months', '/admin/surgery', ('month','months','date','dates','booking','surgery')),
     },
-    'technician': {
-        'home': ('Capture & support', '/support', ('home','dashboard','workspace','support')),
-        'upload': ('New patient intake', '/cases/new', ('upload','capture','image','images','register','intake','left','right')),
-    },
 }
 
 

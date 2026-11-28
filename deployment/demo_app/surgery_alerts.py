@@ -5,7 +5,7 @@ from datetime import datetime
 def pending_cases(user):
     from . import main as m
 
-    if not user or user['r'] not in {'admin', 'doctor', 'technician'}:
+    if not user or user['r'] not in {'admin', 'doctor'}:
         return []
     with m.role_connection(m.DOCTOR_DB_PATH) as con:
         sql = 'SELECT case_id,doctor_username FROM patient_profiles'

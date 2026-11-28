@@ -6,6 +6,7 @@ def test_competition_credentials_are_disclosed_only_after_unlock(client, monkeyp
     key = "test-key-for-competition-access-only"
     monkeypatch.setenv("CATATRIAGE_JUDGE_KEY", key)
     accounts = judge_access.accounts(key)
+    assert {account["role"] for account in accounts} == {"admin", "doctor"}
 
     login_page = client.get("/login/judges")
     assert login_page.url.path == "/login"
@@ -39,6 +40,6 @@ def test_disclosure_cookie_is_expired_and_invalid_after_key_rotation(monkeypatch
     token = judge_access.disclosure_token(key)
     assert judge_access.can_view(key, token)
     assert not judge_access.can_view(key + "-rotated", token)
-    assert not judge_access.can_view(key, token[:-1] + "☃")
+    assert not judge_access.can_view(key, token[:-1] + "â˜ƒ")
     now += judge_access.ACCESS_SECONDS
     assert not judge_access.can_view(key, token)

@@ -6,7 +6,7 @@ Use Python 3.12 on Windows or Linux. Create a virtual environment, install `requ
 
 The public local fixture credentials in README are intentionally different from hosted credentials. Do not reuse them for a public deployment. The live website and the Android release use authorized hosted accounts.
 
-`python tools/judge_smoke.py` starts the packaged application against a fresh temporary fictional database, disables external integrations, checks the three roles and guide, validates CSRF rejection, and loads both current model checkpoints.
+`python tools/judge_smoke.py` starts the packaged application against a fresh temporary fictional database, disables external integrations, checks the Admin and Doctor roles and guide, validates CSRF rejection, and loads both current model checkpoints.
 
 Install `requirements-dev.txt` and run `python -m pytest tests -q`. The recorded workspace result is 110 passed. One raw-source image smoke test is skipped when its source image is absent. To force source-only verification, set `CATATRIAGE_TEST_NO_RAW_DATA=1`. Frozen fundus CSV split manifests are included without their image files.
 

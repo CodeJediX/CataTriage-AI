@@ -2,11 +2,11 @@
 
 ## No configuration for the local demo
 
-Without cloud settings the application creates three local SQLite files with fictional fixtures. No API keys are bundled. Set `CATATRIAGE_DATA_DIR` to a private writable directory if you want to choose where local records are stored.
+Without cloud settings the application creates two local SQLite files with fictional fixtures. No API keys are bundled. Set `CATATRIAGE_DATA_DIR` to a private writable directory if you want to choose where local records are stored.
 
 ## Cloud mode
 
-Use server-only `CATATRIAGE_DATABASE_URL`, `CATATRIAGE_SESSION_SECRET`, `CATATRIAGE_HOSTED=true` and private `CATATRIAGE_DOCTOR_PASSWORD`, `CATATRIAGE_ADMIN_PASSWORD` and `CATATRIAGE_TECHNICIAN_PASSWORD` values of at least 16 characters. Do not put these in frontend code or Git. The supplied Supabase CA certificate is a public trust certificate, not a private key.
+Use server-only `CATATRIAGE_DATABASE_URL`, `CATATRIAGE_SESSION_SECRET`, `CATATRIAGE_HOSTED=true` and private `CATATRIAGE_DOCTOR_PASSWORD` and `CATATRIAGE_ADMIN_PASSWORD` values of at least 16 characters. Do not put these in frontend code or Git. The supplied Supabase CA certificate is a public trust certificate, not a private key.
 
 Apply `deployment/cloud/schema.sql`, then `images.sql`, `doctor_communications.sql`, `account_management.sql`, `firebase_mail.sql` and `profile_month_planning.sql` to a separately provisioned private Postgres project. Review role creation and set the app-role password privately. The SQL is administrative setup, not a public browser API. Use TLS verification and keep anonymous/authenticated access revoked from private application tables. Production configuration and source records are not included.
 

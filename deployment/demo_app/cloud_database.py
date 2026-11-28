@@ -6,7 +6,7 @@ import re
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMAS = {"hospital": "catatriage_hospital", "doctor": "catatriage_doctor", "technician": "catatriage_technician"}
+SCHEMAS = {"hospital": "catatriage_hospital", "doctor": "catatriage_doctor"}
 
 
 def enabled() -> bool:

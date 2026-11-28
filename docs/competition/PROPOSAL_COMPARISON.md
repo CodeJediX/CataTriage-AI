@@ -4,8 +4,8 @@ The comparison uses the supplied project handover prepared through 24 October 20
 
 | Requested outcome | Final status | Evidence or qualification |
 | --- | --- | --- |
-| Doctor, admin and technician portals | Implemented | Protected role routes, local fixture accounts and cloud-compatible sessions. |
-| Three main databases | Implemented with qualification | Three local SQLite stores; three private Postgres schemas in one Supabase project, not three separately hosted servers. |
+| Doctor and admin portals | Implemented | Protected role routes, local fixture accounts and cloud-compatible sessions. |
+| Separate role stores | Implemented | Hospital and doctor SQLite stores locally, with private Postgres schemas in one Supabase project for hosting. |
 | Two real-data research models | Implemented with limited scope | Current grading and image-context fusion v2 checkpoints and measured results. |
 | Slit-lamp severity and complete clinical fusion | Partial | Grading is tabular and derived; the image model is three-class screening plus acquisition context. No verified full paired clinical cohort. |
 | Four AI agents | Implemented as software stages | Preprocess, infer, validate and report, with an audit trace. They are not four independently trained medical agents. |
