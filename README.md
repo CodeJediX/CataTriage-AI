@@ -8,7 +8,7 @@
 [Live website](https://catatriage-ai.vercel.app) · [Implementation report](docs/submission/Technical_Report.pdf) · [Two page summary](docs/submission/Two_Page_Summary.pdf) · [Android APK](output/android/CataTriage-Doctor-1.1.0.apk)
 
 ![Implementation](https://img.shields.io/badge/implementation-research%20prototype-087f78)
-![Local verification](https://img.shields.io/badge/local%20verification-114%20tests-163d43)
+![Local verification](https://img.shields.io/badge/local%20verification-121%20tests-163d43)
 ![Training](https://img.shields.io/badge/GPU-RTX%202050-163d43)
 ![Android](https://img.shields.io/badge/Android-8.0%2B-087f78)
 
