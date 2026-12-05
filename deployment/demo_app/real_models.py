@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import hashlib
 import threading
 from pathlib import Path
 
@@ -142,11 +143,31 @@ class RealModelProvider:
             probabilities=((1-weight)*np.asarray(probabilities)+weight*tree).tolist()
         rows = {name: round(float(value), 6) for name, value in zip(saved["labels"], probabilities)}
         top = max(rows, key=rows.get)
+        provided_fields = [name for name, absent in zip(saved["features"], missing) if not absent]
+        imputed_fields = [name for name, absent in zip(saved["features"], missing) if absent]
+        abstention_reasons = []
+        if rows[top] < 0.60:
+            abstention_reasons.append("Top model score is below the exploratory display threshold (60%).")
+        if missing.sum() > len(missing) * 0.25:
+            abstention_reasons.append("More than 25% of model fields were absent and filled with training medians.")
         return {
             "status": "ok", "model_id": saved.get('model_id',"cataract_grade_multidata_real_v1"), "model_scope": "real retrospective tabular research data",
             "probabilities": rows, "top_class": top, "confidence": rows[top], "device": self.device_label,
+            "display_class": None if abstention_reasons else top,
+            "abstained": bool(abstention_reasons), "abstention_reasons": abstention_reasons,
+            "abstention_policy": "Exploratory display gate only; thresholds are not calibrated or clinically validated.",
             "uncertainty_warning": bool(rows[top] < 0.60 or missing.sum()>len(missing)*.25), "requires_clinician_review": True, "clinical_priority": None,
             "missing_feature_count":int(missing.sum()),"input_completeness_warning":"Many training inputs were not supplied. Full-record benchmark accuracy does not establish accuracy for this incomplete input." if missing.sum()>len(missing)*.25 else None,
+            "evidence_trace": {
+                "result_type": "Retrospective research model prediction",
+                "model_id": saved.get('model_id', "cataract_grade_multidata_real_v1"),
+                "provided_input_fields": provided_fields,
+                "median_imputed_fields": imputed_fields,
+                "training_dataset": "Taizhou Eye Study phase 1, retrospective cohort",
+                "training_dataset_source": "https://doi.org/10.5061/dryad.gt410",
+                "model_card": "/model",
+                "score_interpretation": "Softmax model score; not a calibrated probability or independent clinical evidence.",
+            },
         }
 
     def load_fusion(self) -> None:
@@ -205,14 +226,32 @@ class RealModelProvider:
             probabilities = self._fusion(tensor.expand(len(contexts), -1, -1, -1), context_tensor).softmax(dim=1).mean(dim=0).cpu().tolist()
         rows = {name: round(float(value), 6) for name, value in zip(saved["classes"], probabilities)}
         top = max(rows, key=rows.get)
+        abstention_reasons = []
+        if rows[top] < 0.65:
+            abstention_reasons.append("Top model score is below the exploratory display threshold (65%).")
+        if quality["technical_warning"]:
+            abstention_reasons.append("Automated brightness/contrast checks flagged this image for technical review.")
         return {
             "status": "ok", "model_id": saved.get('model_id',"clinical_fusion_catscreen_real_v1"), "model_scope": "CatScreen real public sample",
             "probabilities": rows, "top_class": top, "confidence": rows[top], "device": self.device_label,
+            "display_class": None if abstention_reasons else top,
+            "abstained": bool(abstention_reasons), "abstention_reasons": abstention_reasons,
+            "abstention_policy": "Exploratory display gate only; thresholds are not calibrated or clinically validated.",
             "uncertainty_warning": rows[top] < 0.65, "technical_quality": quality, "context_used": input_context,
             "laterality_unknown": unknown_eye,
             "laterality_note": "Eye side unknown: averaged left/right context predictions; this does not identify the eye. Unknown-side performance has not been separately validated." if unknown_eye else "Eye side supplied by the uploader; not inferred from the photograph.",
             "reason": None, "urgency": None, "clinical_priority": None, "requires_clinician_review": True,
             "sample_limit_warning": "Research-only diagnostic screening model trained on 200 public-snapshot images without the full patient metadata."+(" Historical normal-class recall is only 25% (2 of 8 normal test images). A model score cannot provide clinical reassurance." if saved.get('model_id')=='clinical_fusion_catscreen_real_v2' else ''),
+            "evidence_trace": {
+                "result_type": "Retrospective image-context research model prediction",
+                "model_id": saved.get('model_id', "clinical_fusion_catscreen_real_v1"),
+                "uploaded_image_sha256": hashlib.sha256(payload).hexdigest(),
+                "provided_context_fields": sorted(context or {}),
+                "training_dataset": "CatScreen public clean sample snapshot (200 images)",
+                "training_dataset_source": "https://www.iab-rubric.org/resources/healthcare-datasets/catscreen",
+                "model_card": "/model",
+                "score_interpretation": "Softmax model score; not a calibrated probability, diagnosis, or urgency signal.",
+            },
         }
 
 

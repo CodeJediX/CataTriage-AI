@@ -1,9 +1,7 @@
-"""Constrained free-provider explanations. A provider never authorises a booking."""
+"""Constrained candidate selection. A provider never explains or authorises care."""
 import json
-import re
 import urllib.request
 from .settings import advisory_settings,model_label
-from .advisory import _review_strings
 
 
 def choose(prompt,context,field,allowed):
@@ -23,10 +21,9 @@ def choose(prompt,context,field,allowed):
             text=payload['choices'][0]['message']['content'].strip().strip('`').removeprefix('json').strip()
             parsed=json.loads(text)
             if parsed.get(field) not in allowed: raise ValueError('Invalid candidate')
-            reasons=_review_strings(parsed.get('reason_points'))
-            reasons=[x for x in reasons if not re.search(r'\b(?:safe to (?:wait|delay)|medically safe|confidence (?:justifies|means)|low (?:score|percentage).*defer)\b',x,re.I)]
-            if field=='suggested_month' and any(re.search(r'\b\d{4}-\d{2}-\d{2}\b',x) for x in reasons): raise ValueError('Exact dates are reserved for admin')
-            if len(reasons)<2: raise ValueError('No supported explanation')
-            return {**base,field:parsed[field],'reason_points':reasons,'provider':settings['provider']+'_api','provider_label':model_label(model),'integration_status':'AI ranked supplied candidates; human approval is required.','attempted_models':attempted,'fallback_used':model!=settings['model']}
+            # The text model may rank only a precomputed, allow-listed candidate.
+            # Its free-form explanation is discarded; user-facing reasons are
+            # generated deterministically from recorded evidence and capacity.
+            return {**base,field:parsed[field],'provider':settings['provider']+'_api','provider_label':model_label(model),'integration_status':'AI selected from prechecked candidates; deterministic evidence/capacity reasons shown; human approval is required.','attempted_models':attempted,'fallback_used':model!=settings['model']}
         except Exception: pass
     return {**base,'attempted_models':attempted,'integration_status':'Configured free AI endpoints are unavailable or returned unsupported content. Local planning reasons shown.'}

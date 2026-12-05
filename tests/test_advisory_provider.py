@@ -173,8 +173,12 @@ def test_clinical_inputs_influence_both_explanations_without_sending_raw_notes(p
     assert "reading_impact" in context["clinical_evidence"]["reported_features"]
     assert "diabetes" in context["clinical_evidence"]["reported_features"]
     assert "PRIVATE" not in json.dumps(context)
-    assert any("functional impact" in point for point in result["reason_points"])
-    assert "diabetes" in result["clinical_review"]["advice"][0]
+    assert any("reported symptoms" in point.lower() for point in result["reason_points"])
+    assert any("ocular or systemic conditions" in item.lower() for item in result["clinical_review"]["advice"])
+    assert result["explanation_source"].startswith("Deterministic evidence")
+    assert all("Provisional timing after" not in text for text in result["reason_points"])
+    assert all("Clinical notes mention diabetes" not in text for text in result["clinical_review"]["advice"])
+    assert "research_model_score_percent" not in context and "eye_findings" not in context
 
 
 def test_urgent_context_pauses_date_without_external_call(provider,monkeypatch):
@@ -192,9 +196,12 @@ def test_provider_can_defer_date_for_missing_clinical_assessment(provider,monkey
     assert result["planning_status"]=="needs_clinical_assessment"
 
 
-def test_provider_cannot_claim_surgical_clearance(provider,monkeypatch):
+def test_provider_generated_explanations_are_discarded(provider,monkeypatch):
     content={"suggested_date":"2026-11-03","reason":"The patient is medically cleared and fit for surgery."}
     monkeypatch.setattr(advisory.urllib.request,"urlopen",lambda *a,**kw:io.BytesIO(json.dumps({"choices":[{"message":{"content":json.dumps(content)}}]}).encode()))
     result=advisory.suggest_surgery_date(CASE,None,None,"dr.maya")
-    assert result["provider"]=="local_capacity_rules"
+    assert result["provider"]=="openrouter_api"
+    assert result["suggested_date"]=="2026-11-03"
     assert "medically cleared" not in result["reason"]
+    assert "fit for surgery" not in json.dumps(result)
+    assert result["explanation_source"].startswith("Deterministic evidence")

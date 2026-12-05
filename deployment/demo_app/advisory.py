@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import os
 import urllib.request
 import urllib.error
 from datetime import date, timedelta
@@ -48,12 +47,10 @@ def _local_suggestion(case, analysis, con, doctor: str) -> dict:
     if not candidates:
         return {"provider":"local_capacity_rules","suggested_date":None,"reason":"No available theatre, bed and doctor combination was found in the planning window.","candidates":[],"advisory_only":True,"external_data_sent":False}
     selected = candidates[0]
-    confidence = (analysis or {}).get("confidence")
-    score_note = f"The research model score is {float(confidence)*100:.1f}% and is context only." if confidence is not None else "No research model score is available for this case yet."
     reason = (
         f"Provisional available working day for doctor review ({tier.lower()}); available theatre capacity "
         f"({selected['booked']} of {selected['capacity']} slots currently used). "
-        f"{score_note} The doctor must select the final date after clinical review."
+        "Image-model scores do not influence the date; the doctor must select the final date after clinical review."
     )
     return {"provider": "local_capacity_rules", "suggested_date": selected["date"], "reason": reason, "candidates": candidates,
             "planning_interval_days": delay,
@@ -77,28 +74,18 @@ def _suggest_with_settings(case, analysis, con, doctor: str, settings: dict) -> 
         "age_band": f"{(int(case['age']) // 10) * 10}s",
         "doctor_approved_tier": case["approved_tier"] or "pending",
         "waiting_days": max(0, (date.today() - date.fromisoformat(case["waiting_since"][:10])).days),
-        "research_model_score_percent": round(float(analysis["confidence"])*100,1) if analysis and analysis.get("confidence") is not None else None,
         "available_dates": local["candidates"],
         "clinical_evidence":clinical_context(case),
-        "eye_findings":(analysis or {}).get("eye_findings",[]),
     }
     prompt = (
-        "Choose exactly one date from available_dates for an advisory eye-surgery planning suggestion. "
-        "Consider the doctor's reported symptoms AND clinical notes through clinical_evidence: functional impact, progression, "
-        "ocular/systemic comorbidities, patient preference and missing preoperative information. Respect the doctor-approved tier. "
-        "The image findings and scores are research signals, not clinical confirmation. Dates already satisfy doctor/capacity checks. "
-        "Return strict JSON: suggested_date, reason, date_reason_points (2-4 strings explaining how the supplied clinical evidence "
-        "affects this provisional timing), clinical_considerations (2-5 concise medical review points specific to the evidence), "
-        "and missing_information (strings). Refer to the source fields by name. If symptoms or notes are absent, say so; do not invent them. "
-        "If no clinically supportable provisional date can be suggested, return suggested_date:null and planning_status:'needs_clinical_assessment'. "
-        "Flag needed clinical assessment, but do not infer medical clearance, a confirmed diagnosis, an optimal waiting period or surgery indication. "
-        "Do not prescribe drugs, doses or medicine changes. Do not override the doctor or patient consent. "
-        "Use NICE cataract principles: vision/quality-of-life impact and patient preference, not visual acuity or model score alone; "
-        "preoperative biometry and individual risk assessment require a clinician. A proposed date is always conditional on that review. Context: "
+        "Select at most one date from available_dates for operational scheduling only. Use the doctor-approved tier and structured doctor-recorded evidence only to avoid contradicting the review. "
+        "Do not generate an explanation, diagnosis, medical advice, urgency, surgical indication, clearance, or safe-wait prediction. "
+        "If the structured evidence is insufficient, return suggested_date:null and planning_status:'needs_clinical_assessment'. "
+        "Return strict JSON with only suggested_date and planning_status. Context: "
         + json.dumps(safe_context)
     )
     request_body = {"model": settings["model"], "messages": [
-        {"role": "system", "content": "You assist an ophthalmologist with provisional scheduling and clinical review considerations. Use only the supplied structured clinical evidence. No diagnosis, treatment orders, surgical clearance or autonomous clinical priority."},
+        {"role": "system", "content": "Choose only an allow-listed candidate for administrative scheduling. No clinical judgment, diagnosis, explanation, urgency, treatment, clearance or autonomous priority."},
         {"role": "user", "content": prompt},
     ], "temperature": 0.1, "max_tokens": 1200}
     if settings["provider"]=="openrouter":
@@ -122,15 +109,11 @@ def _suggest_with_settings(case, analysis, con, doctor: str, settings: dict) -> 
         parsed = json.loads(content)
         allowed = {item["date"] for item in local["candidates"]}
         deferred=parsed.get("suggested_date") is None and parsed.get("planning_status")=="needs_clinical_assessment"
-        if (parsed.get("suggested_date") not in allowed and not deferred) or not isinstance(parsed.get("reason"),str) or not parsed["reason"].strip():
+        if parsed.get("suggested_date") not in allowed and not deferred:
             raise ValueError("Provider returned an invalid scheduling response")
-        if not _review_strings([parsed["reason"]]): raise ValueError("Provider returned inappropriate clinical certainty")
         local.update({"provider": settings["provider"]+"_api", "provider_label":settings["label"]+" scheduling suggestion",
-                      "model":settings["model"],"suggested_date": parsed["suggested_date"], "reason": str(parsed["reason"])[:800],
+                      "model":settings["model"],"suggested_date": parsed["suggested_date"],
                       "external_data_sent": True, "integration_status": f"Connected to {settings['label']}. Advisory suggestion only; doctor confirmation required."})
-        local["ai_date_reason_points"]=_review_strings(parsed.get("date_reason_points"))
-        local["ai_clinical_considerations"]=_review_strings(parsed.get("clinical_considerations"))
-        local["ai_missing_information"]=_review_strings(parsed.get("missing_information"))
         local["planning_status"]="needs_clinical_assessment" if deferred else "provisional"
     except urllib.error.HTTPError as exc:
         if exc.code in {401,403}:
@@ -197,7 +180,6 @@ def suggest_surgery_date(case, analysis, con, doctor: str) -> dict:
     points = []
     if selected:
         tier = case["approved_tier"] or "Pending review"
-        points.extend(result.get("ai_date_reason_points",[]))
         points.append(f"Priority: {tier}. A workflow tier is not a medical deadline; the examination, reported symptoms, clinical notes and patient preference determine appropriate timing.")
         waiting = max(0, (date.today()-date.fromisoformat(case["waiting_since"][:10])).days)
         points.append(f"Waiting time: this patient has been on the list for {waiting} days. Review any change in symptoms before confirming.")
@@ -210,22 +192,13 @@ def suggest_surgery_date(case, analysis, con, doctor: str) -> dict:
         if "available_beds" in selected:
             points.append(f"Bed availability: the hospital currently reports {selected['available_beds']} available beds. This is a current capacity figure, not a guaranteed bed reservation for that date.")
         earliest = result["candidates"][0]["date"]
-        points.append("Date choice: this is the earliest available day found after the planning interval." if selected["date"] == earliest else f"Date choice: the assistant selected an available candidate; an earlier candidate also exists on {earliest}.")
+        points.append("Date choice: this is the earliest available day found after the planning interval." if selected["date"] == earliest else f"Date choice: an allow-listed scheduling candidate was selected; an earlier candidate also exists on {earliest}. This selection is operational, not a medical timing prediction.")
         points.append("Before booking: confirm the patient's availability, pre-operative assessment, and clinical suitability. Image model confidence does not establish fitness for surgery; no booking has been made by this suggestion.")
     else:
         points.append("Additional clinical assessment is needed before proposing a date." if result.get("planning_status")=="needs_clinical_assessment" else "No date met the current doctor, theatre and bed checks. Review capacity or select a date manually after clinical review.")
     result["reason_points"] = points
-    if result.get("ai_clinical_considerations"):
-        medical["advice"]=result["ai_clinical_considerations"]+medical["advice"]
-        medical["provider_label"]=result.get("provider_label", "AI review")+" · with guideline-informed checks"
-    medical["missing_information"]=list(dict.fromkeys(result.get("ai_missing_information",[])+medical["missing_information"]))
+    if result.get("external_data_sent"):
+        result["explanation_source"]="Deterministic evidence and capacity checks; generated provider prose is not used."
     result["clinical_review"]=medical
     result["clinical_hold"]=False
     return result
-
-
-def _review_strings(value):
-    import re
-    if not isinstance(value,list): return []
-    unsafe=re.compile(r"\b(?:medically cleared|fit for surgery|clinically optimal|guaranteed|no surgical risks|(?:stop|start|increase|decrease) (?:taking |the |your )?(?:medication|insulin|warfarin|aspirin)|\d+\s*mg\b)",re.I)
-    return [item.strip()[:500] for item in value[:6] if isinstance(item,str) and item.strip() and not unsafe.search(item)]

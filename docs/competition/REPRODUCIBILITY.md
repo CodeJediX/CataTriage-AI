@@ -8,7 +8,9 @@ The public local fixture credentials in README are intentionally different from 
 
 `python tools/judge_smoke.py` starts the packaged application against a fresh temporary fictional database, disables external integrations, checks the Admin and Doctor roles and guide, validates CSRF rejection, and loads both current model checkpoints.
 
-Install `requirements-dev.txt` and run `python -m pytest tests -q`. The recorded workspace result is 110 passed. One raw-source image smoke test is skipped when its source image is absent. To force source-only verification, set `CATATRIAGE_TEST_NO_RAW_DATA=1`. Frozen fundus CSV split manifests are included without their image files.
+Install `requirements-dev.txt` and run `python -m pytest tests -q`. The 5 December 2026 local source update passed **121 tests** with one Starlette/AnyIO deprecation warning. One raw-source image smoke test is skipped when its source image is absent. To force source-only verification, set `CATATRIAGE_TEST_NO_RAW_DATA=1`. Frozen fundus CSV split manifests are included without their image files.
+
+`python tools/evaluate_research_calibration.py` reproduces the descriptive calibration and score-coverage report from frozen validation/test prediction CSVs. It does not train a model or select thresholds. The historical test results are not external validation. See `docs/competition/PRESENTATION_READINESS.md` for interpretation and the remaining clinical validation requirements.
 
 ## Training is a separate operation
 
@@ -20,6 +22,6 @@ The dated tuning utilities in `tools/` are experiment records. They assume the o
 
 ## What the verification proves
 
-Backend tests cover role boundaries, image validation, per-eye handling, account security, messaging, stale evidence, month boundaries, capacity, calendar conflicts, notifications, navigation and checkpoint compatibility. Isolated browser checks cover desktop/mobile overflow, keyboard controls, guide links and a bell that clears only after booking. Native Android instrumentation and lint were recorded for APK 1.1.0. Live smoke checks used non-persistent lab inputs and did not change clinical records or send messages.
+Backend tests cover role boundaries, image validation, per-eye handling, account security, messaging, stale evidence, month boundaries, capacity, calendar conflicts, notifications, navigation, checkpoint compatibility, confidence abstention, evidence traces and provider explanation rejection. Isolated browser checks cover desktop/mobile overflow, keyboard controls, guide links and a bell that clears only after booking. Native Android instrumentation and lint were recorded for APK 1.1.0. Live smoke checks used non-persistent lab inputs and did not change clinical records or send messages.
 
 These are engineering tests. They do not validate medical performance. The final v2 model comparison reused the same historical held-out sets once after validation selection. No claim of fresh external or future-time validation is made.

@@ -270,6 +270,15 @@ def test_four_agent_workflow_never_sets_priority():
     assert result["requires_clinician_review"] is True
 
 
+def test_four_agent_workflow_marks_technical_screen_and_abstention_for_review():
+    meta={"width":256,"height":256,"format":"PNG","technical_warning":True}
+    result=run_workflow(b"fictional bytes","slit_lamp",meta,lambda *_:{"status":"ok","model_id":"fixture","abstained":True,"abstention_reasons":["quality gate"]})
+    assert result["agent_workflow"][0]["status"]=="needs_review"
+    assert "brightness/contrast" in result["agent_workflow"][0]["summary"]
+    assert "withheld" in result["agent_workflow"][2]["summary"]
+    assert result["clinical_priority"] is None
+
+
 def test_synthetic_gpu_model_artifacts_and_simulation_route(client: TestClient):
     for path in (GRADE_CHECKPOINT, FUSION_CHECKPOINT):
         saved = torch.load(path, map_location="cpu", weights_only=False)
@@ -280,6 +289,18 @@ def test_synthetic_gpu_model_artifacts_and_simulation_route(client: TestClient):
     assert page.status_code == 200
     assert "These are not human results" in page.text
     assert "SIMULATED" in page.text
+
+
+def test_model_evidence_page_serves_research_calibration_artifacts(client: TestClient):
+    login(client)
+    page=client.get("/model")
+    assert page.status_code==200
+    assert "Confidence and abstention diagnostics" in page.text
+    graph=client.get("/real-evidence/confidence_abstention.png")
+    metrics=client.get("/real-evidence/confidence_abstention_metrics.json")
+    assert graph.status_code==200 and graph.headers["content-type"].startswith("image/png")
+    assert metrics.status_code==200 and metrics.json()["models"]["slit_lamp_fusion"]["splits"]["test"]["n"]==40
+    assert client.get("/real-evidence/../README.md").status_code==404
     assert client.get("/simulation/image/7.png").headers["content-type"] == "image/png"
     result = synthetic_provider.predict(9_000_000 + 7 * 7919, 3)
     assert result["synthetic_ground_truth"] == 3
@@ -443,7 +464,7 @@ def test_planning_form_saves_clinical_inputs_and_shows_separate_review(client):
     notes="Diabetes mentioned. Preoperative assessment pending."
     response=client.post("/doctor/review/DEMO-0001/suggestion",data={"csrf":csrf,"clinical_context_submitted":"1","symptoms":symptoms,"notes":notes})
     assert response.status_code==200
-    for text in ("Clinical advice for doctor review","Reported symptoms: Reading affected","Clinical notes: Diabetes mentioned","Information to confirm","Provisional month suggestion"):
+    for text in ("Rule-based clinical review aid","<strong>Doctor Reported Symptoms</strong>: Reading affected","<strong>Doctor Clinical Notes</strong>: Diabetes mentioned","Information to confirm","Provisional month suggestion","Trace recognised inputs to each check"):
         assert text in response.text
     with sqlite3.connect(DB_PATH) as con:
         assert con.execute("SELECT symptoms,notes FROM cases WHERE case_id='DEMO-0001'").fetchone()==(symptoms,notes)

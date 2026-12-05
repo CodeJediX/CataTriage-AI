@@ -43,6 +43,7 @@ from .clinical_planning import clinical_review, clinical_context
 APP_DIR = Path(__file__).resolve().parent
 ROOT = APP_DIR.parents[1]
 REPORT_DIR = ROOT / "reports" / "model_evaluation_v3"
+RESEARCH_EVALUATION_DIR = ROOT / "reports" / "model_evaluation_v2"
 EVIDENCE_DIR = ROOT / "output" / "pdf"
 TEMPLATE_DIR = APP_DIR / "templates"
 STATIC_DIR = APP_DIR / "static"
@@ -1242,6 +1243,19 @@ def real_report_asset(request: Request, model: str, filename: str):
     if not target.is_relative_to(root) or not target.exists():
         raise HTTPException(404, "Real model report not found")
     media = {".png":"image/png", ".json":"application/json", ".csv":"text/csv"}[target.suffix.lower()]
+    return Response(target.read_bytes(), media_type=media, headers={"Content-Disposition":"inline"})
+
+
+@app.get("/real-evidence/{filename}")
+def real_evidence_asset(request: Request, filename: str):
+    require_user(request)
+    allowed = {"confidence_abstention.png", "confidence_abstention_metrics.json"}
+    if filename not in allowed:
+        raise HTTPException(404, "Research evaluation report not found")
+    root = RESEARCH_EVALUATION_DIR.resolve(); target = (root / filename).resolve()
+    if not target.is_relative_to(root) or not target.exists():
+        raise HTTPException(404, "Research evaluation report not found")
+    media = "image/png" if target.suffix == ".png" else "application/json"
     return Response(target.read_bytes(), media_type=media, headers={"Content-Disposition":"inline"})
 
 

@@ -29,6 +29,7 @@ CataTriage AI combines two models trained on real retrospective research data wi
 | Model evidence | [Current evidence PDF](output/pdf/real_models_and_agents_evidence.pdf) · [editable Word](output/pdf/real_models_and_agents_evidence.docx) |
 | Run locally | [Quick start below](#run-locally) · [reproduction notes](docs/competition/REPRODUCIBILITY.md) |
 | Data and limitations | [Data provenance](docs/competition/DATA_PROVENANCE.md) · [model card](docs/competition/MODEL_CARD.md) |
+| Presentation readiness | [Completed safeguards and remaining clinical validation](docs/competition/PRESENTATION_READINESS.md) · [confidence/abstention graph](reports/model_evaluation_v2/confidence_abstention.png) · [metrics JSON](reports/model_evaluation_v2/confidence_abstention_metrics.json) |
 | Proposal comparison | [Delivered and partial requirements](docs/competition/PROPOSAL_COMPARISON.md) |
 | Android | [APK download](output/android/CataTriage-Doctor-1.1.0.apk) · [native source and build notes](android/README.md) |
 
@@ -37,7 +38,7 @@ CataTriage AI combines two models trained on real retrospective research data wi
 The current application has two roles. Admin registers and assigns patients. Doctor records clinical information, uploads images and reviews the analysis. Reports dated October 2026 describe the original competition submission snapshot.
 
 - **Doctor workspace:** assigned patients, clinical notes, original left/right/unknown-side uploads, model results, reports, Inbox/Sent, leave, calendar and profile/password management.
-- **Hospital admin:** account and patient management, approved queue, capacity, leave, audit history, month-to-date scheduling and optional AI slot explanations.
+- **Hospital admin:** account and patient management, approved queue, capacity, leave, audit history, month-to-date scheduling and optional AI slot selection from prechecked calendar candidates.
 - **Persistent red bell:** counts doctor-approved months awaiting an exact date; reading it does not clear it. Doctors see their own assigned cases.
 - **Workspace guide:** role-specific navigation chat, quick actions, four-agent help, current model metrics and a capture checklist. This guide is built-in, not an external LLM.
 - **Android doctor app:** native Java UI, camera/gallery, API inference, doctor review, month approval, messages and PDF export. Inference runs on the server; there is no offline model.
@@ -85,6 +86,8 @@ Grading uses 1,986 participants from one Taizhou clinical cohort, with a 1,390/2
 Fusion uses only the **200-image CatScreen public clean sample**, with 140/20/40 images and no participant overlap across splits. It blends MobileNetV3-Small (75%) and a ResNet-18 context CNN (25%). Context means eye side and acquisition/quality metadata, not a verified full clinical history. Normal recall remains **2/8**, cataract recall **15/27**, and other-class recall **5/5**. The small gains do not establish statistical superiority.
 
 Approximate test accuracy intervals are 50.7–61.7% for grading and 37.5–71.4% for fusion. A trial with 99% training accuracy was rejected for validation overfitting. Previous fusion training accuracy used random augmentation, so its old training score is not directly comparable to the new deterministic evaluation. See [model cards and limits](docs/competition/MODEL_CARD.md).
+
+The app now withholds a class interpretation when an exploratory confidence/input-completeness/image-quality gate triggers. The gate is not calibrated and must not be read as clinical safety. Stored validation/test predictions also have descriptive calibration and score-coverage summaries in [the presentation readiness note](docs/competition/PRESENTATION_READINESS.md); these historical test rows were not reused to choose a threshold. Text AI can only select a precomputed schedule option. Its generated explanation is discarded; displayed reasons come from recorded fields and current capacity checks.
 
 The older EfficientNet-B0 fundus classifier remains a separate baseline: 72.53% accuracy on 91 image-level test examples. It is neither a slit-lamp severity model nor an urgency model. Synthetic simulation scores are pipeline checks, not real-data clinical evidence.
 

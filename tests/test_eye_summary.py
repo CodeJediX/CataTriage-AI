@@ -42,6 +42,15 @@ def test_legacy_images_do_not_invent_a_bilateral_visit():
     assert [item["id"] for item in current]==[2] and [item["id"] for item in older]==[1]
 
 
+def test_abstained_image_is_not_reported_as_cataract_or_as_a_negative_result():
+    record=image(1,"Left","cataract")
+    record["analysis"]["abstained"]=True
+    result=summarize_eyes([record], {"observation_group":"visit"})
+    assert result["headline"]=="The model withheld its class interpretation for the analysed views."
+    assert result["entries"][0]["status"]=="Model withheld interpretation"
+    assert "not a negative finding" in result["entries"][0]["detail"]
+
+
 def test_unknown_eye_real_model_keeps_laterality_unknown():
     import io
     from PIL import Image

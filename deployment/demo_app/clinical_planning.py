@@ -82,12 +82,14 @@ def clinical_review(case):
     context=clinical_context(case)
     reported=set(context["reported_features"])
     evidence=[]
+    evidence_items=[]
     for key,title in (("doctor_reported_symptoms","Reported symptoms"),("doctor_clinical_notes","Clinical notes")):
         field=context[key]
         if not field["provided"]: evidence.append(title+": not provided.")
         elif not field["findings"]: evidence.append(title+": provided, but no supported clinical features were recognised. The doctor must interpret the original text.")
         else:
             evidence.extend(title+": "+item["label"]+(" (explicitly denied)." if item["state"]=="explicitly_denied" else " (reported; verify).") for item in field["findings"])
+            evidence_items.extend({"field":key,"feature":item["label"],"state":item["state"],"derivation":"Keyword match; clinician must verify against the original text."} for item in field["findings"])
     advice=[]
     if context["urgent_features"]:
         advice.append("Prompt same-day ophthalmology assessment is needed for the flagged acute symptoms. Do not treat an elective cataract date as the response to sudden vision changes or severe eye pain.")
@@ -114,5 +116,5 @@ def clinical_review(case):
     advice.append("The doctor must confirm the affected eye, examination findings, preoperative assessment and patient agreement before confirming a surgery date.")
     return {"context":context,"evidence":evidence,"advice":advice,"missing_information":missing,
             "urgent_review":bool(context["urgent_features"]),"surgery_hold":bool(context["urgent_features"] or "declines_surgery" in reported),"provider_label":"Guideline-informed review checks",
-            "status":"Urgent assessment before elective planning" if context["urgent_features"] else "Doctor review required",
+            "status":"Urgent assessment before elective planning" if context["urgent_features"] else "Doctor review required","evidence_items":evidence_items,
             "sources":SOURCES,"limitations":"This is a review aid, not a diagnosis, medical clearance or a validated prediction of the best surgery date."}

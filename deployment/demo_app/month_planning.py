@@ -105,9 +105,9 @@ def suggest_month(case,con,doctor,inputs):
     points.append('A later planning window was considered because the doctor recorded mild, stable impact, routine priority and a preference for later elective planning. This leaves near-term capacity visible for higher-priority patients.' if later else 'The planning window reflects the doctor-recorded impact, progression and priority rather than automatically choosing the closest month.')
     points += ['Doctor working days, leave, existing bookings, theatre capacity and available beds were checked.','The month is an operational proposal, not a medically validated safe waiting time. Reassess changing symptoms; the doctor must confirm suitability.','Image model confidence was not used to postpone care.']
     context={'assessment':inputs,'approved_tier':case['approved_tier'],'clinical_evidence':clinical_context(case),'candidate_months':months}
-    ai=planning_ai.choose('Choose suggested_month from candidate_months. Explain only the supplied doctor-recorded evidence and capacity in 2–4 reason_points. Later mild/stable routine planning is an operational preference, never a guaranteed safe delay. Do not output an exact date.',context,'suggested_month',{x['month'] for x in months})
+    ai=planning_ai.choose('Choose suggested_month from candidate_months only. Do not make a diagnosis, predict a safe wait, or output an exact date.',context,'suggested_month',{x['month'] for x in months})
     selected=ai.get('suggested_month',selected)
-    return {**base,**ai,'suggested_month':selected,'suggested_month_label':datetime.strptime(selected,'%Y-%m').strftime('%B %Y'),'reason_points':ai.get('reason_points',[])+points,'reason':'Month proposal for independent doctor approval. Exact dates are reserved for the hospital admin.'}
+    return {**base,**ai,'suggested_month':selected,'suggested_month_label':datetime.strptime(selected,'%Y-%m').strftime('%B %Y'),'reason_points':points,'reason':'Operational month candidate; reasons below come from doctor-entered assessment and calendar checks. Independent doctor approval is required.'}
 
 
 def current_plan(con,case,doctor):
@@ -134,6 +134,7 @@ def admin_suggestion(con,case,doctor):
     else: slots.sort(key=lambda x:(x['booked'],x['date'],x['slot']))
     if not slots: return {'selected':None,'candidates':[],'reason_points':['No free slot remains in the approved month. Ask the doctor to review the month; the admin cannot move it independently.']}
     candidates=slots[:80];allowed={x['date']+'T'+x['slot'] for x in candidates}
-    ai=planning_ai.choose('Choose selected_slot (YYYY-MM-DDTHH:MM) from available_slots. Explain doctor availability, leave, workload, bed/theatre capacity and doctor-approved month using 2–4 reason_points. Do not change the month or priority. For higher priority consider earlier slots; otherwise distribute workload.',{'approved_month':plan['approved_month'],'doctor_approved_tier':case['approved_tier'],'available_slots':candidates},'selected_slot',allowed)
+    ai=planning_ai.choose('Choose selected_slot (YYYY-MM-DDTHH:MM) from available_slots only. Do not change the approved month or priority.',{'approved_month':plan['approved_month'],'doctor_approved_tier':case['approved_tier'],'available_slots':candidates},'selected_slot',allowed)
     chosen=ai.get('selected_slot',candidates[0]['date']+'T'+candidates[0]['slot']);selected=next(x for x in candidates if x['date']+'T'+x['slot']==chosen)
-    return {**ai,'selected':selected,'candidates':slots,'reason_points':ai.get('reason_points',[])+[f"Within the doctor-approved month: {plan['approved_month']}.",'Assigned doctor is working and has no recorded leave or conflicting appointment at this time.',f"Current daily bookings: {selected['booked']}; remaining bed/theatre capacity: {selected['remaining_daily_capacity']}.",'The administrator must confirm; availability is checked again during booking.']}
+    reasons=[f"Within the doctor-approved month: {plan['approved_month']}.",'Assigned doctor is working and has no recorded leave or conflicting appointment at this time.',f"Current daily bookings: {selected['booked']}; remaining bed/theatre capacity: {selected['remaining_daily_capacity']}.",'The administrator must confirm; availability is checked again during booking.']
+    return {**ai,'selected':selected,'candidates':slots,'reason_points':reasons}

@@ -22,6 +22,8 @@ def test_new_checkpoints_run_without_catboost_or_weight_downloads():
     result=provider.analyze_tabular({'age':65,'gender':1,'UCVA Right eye':.7})
     assert result['model_id']=='cataract_grade_multidata_real_v2'
     assert result['input_completeness_warning'] and result['uncertainty_warning']
+    assert result['abstained'] and result['display_class'] is None
+    assert result['evidence_trace']['training_dataset_source']=='https://doi.org/10.5061/dryad.gt410'
     assert abs(sum(result['probabilities'].values())-1)<1e-5
     known=provider.analyze_fusion(png_bytes(),'slit_lamp',{'eye_side':'Left'})
     unknown=provider.analyze_fusion(png_bytes(),'slit_lamp',{'eye_side':'Not recorded'})
@@ -30,3 +32,5 @@ def test_new_checkpoints_run_without_catboost_or_weight_downloads():
     for output in (known,unknown):
         assert output['clinical_priority'] is None and output['requires_clinician_review']
         assert abs(sum(output['probabilities'].values())-1)<1e-5
+        assert output['evidence_trace']['uploaded_image_sha256']
+        assert output['evidence_trace']['training_dataset_source'].startswith('https://')

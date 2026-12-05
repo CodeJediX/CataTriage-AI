@@ -36,6 +36,13 @@ def test_missing_inputs_and_patient_preference_remain_explicit():
     assert preference["surgery_hold"] and not preference["urgent_review"]
 
 
+def test_clinical_rule_trace_names_input_field_and_keyword_limit():
+    review=clinical_review({"symptoms":"Glare and difficulty reading.","notes":""})
+    assert {item["field"] for item in review["evidence_items"]}=={"doctor_reported_symptoms"}
+    assert all("Keyword match" in item["derivation"] for item in review["evidence_items"])
+    assert review["sources"] and all(item["url"].startswith("https://") for item in review["sources"])
+
+
 def test_local_candidates_respect_explicit_doctor_earliest_date(monkeypatch):
     from deployment.demo_app import advisory
     delays=[]

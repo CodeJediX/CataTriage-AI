@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import hashlib
 import gc
 import threading
 import os
@@ -141,6 +142,11 @@ class RetinaModelProvider:
         probabilities = {name: round(float(value), 6) for name, value in zip(self.class_names, values)}
         top = max(probabilities, key=probabilities.get)
         confidence = probabilities[top]
+        abstention_reasons = []
+        if confidence < 0.60:
+            abstention_reasons.append("Top model score is below the exploratory display threshold (60%).")
+        if quality["technical_warning"]:
+            abstention_reasons.append("Automated brightness/contrast checks flagged this image for technical review.")
         return {
             "status": "ok",
             "model_id": MODEL_ID,
@@ -149,10 +155,23 @@ class RetinaModelProvider:
             "class_order": self.class_names,
             "probabilities": probabilities,
             "top_class": top,
+            "display_class": None if abstention_reasons else top,
             "confidence": confidence,
+            "abstained": bool(abstention_reasons),
+            "abstention_reasons": abstention_reasons,
+            "abstention_policy": "Exploratory display gate only; thresholds are not calibrated or clinically validated.",
             "uncertainty_warning": confidence < 0.60,
             "technical_quality": quality,
             "urgency": None,
+            "evidence_trace": {
+                "result_type": "Research fundus-image classification",
+                "model_id": MODEL_ID,
+                "uploaded_image_sha256": hashlib.sha256(payload).hexdigest(),
+                "training_dataset": "Historical local fundus collection; source metadata and reliable participant IDs were not verified.",
+                "training_dataset_source": "/model",
+                "model_card": "/model",
+                "score_interpretation": "Softmax model score; not a calibrated probability or independent clinical evidence.",
+            },
         }
 
 

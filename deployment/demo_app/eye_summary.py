@@ -31,7 +31,8 @@ def summarize_eyes(images: list[dict], current_analysis: dict | None) -> dict:
         group = [item for item in records if item["eye_side"] == side]
         if not group:
             continue
-        valid = [item for item in group if item["analysis"].get("status") == "ok"]
+        valid = [item for item in group if item["analysis"].get("status") == "ok" and not item["analysis"].get("abstained")]
+        withheld = [item for item in group if item["analysis"].get("status") == "ok" and item["analysis"].get("abstained")]
         positive = [item for item in valid if str(item["analysis"].get("top_class", "")).lower() == "cataract"]
         uncertain = any(item["analysis"].get("uncertainty_warning") for item in valid)
         if positive:
@@ -43,11 +44,15 @@ def summarize_eyes(images: list[dict], current_analysis: dict | None) -> dict:
         elif valid:
             status = "No top-class cataract prediction"
             detail = "This does not rule out cataract. Review the images and other model findings."
+        elif withheld:
+            status = "Model withheld interpretation"
+            detail = "The research model withheld its class interpretation because its exploratory confidence or image-quality gate was triggered. This is not a negative finding."
         else:
             status = "Analysis unavailable"
             detail = "No usable prediction is available; this is not a negative finding."
-        if len(valid) < len(group) and valid:
-            detail += f" {len(group)-len(valid)} image(s) could not be analysed."
+        unavailable = len(group) - len(valid) - len(withheld)
+        if unavailable:
+            detail += f" {unavailable} image(s) could not be analysed."
         if uncertain:
             detail += " At least one result has low model confidence."
         if side not in {"Left", "Right"}:
@@ -56,7 +61,10 @@ def summarize_eyes(images: list[dict], current_analysis: dict | None) -> dict:
                         "cataract_signal": bool(positive), "count": len(group)})
     affected = [item["label"].lower() for item in entries if item["cataract_signal"]]
     headline = "Cataract prediction: " + " and ".join(affected) + "." if affected else "No top-class cataract prediction in the analysed views."
-    if not any(item["analysis"].get("status") == "ok" for item in records):
-        headline = "No usable image prediction is available."
+    if not any(item["analysis"].get("status") == "ok" and not item["analysis"].get("abstained") for item in records):
+        if any(item["analysis"].get("status") == "ok" and item["analysis"].get("abstained") for item in records):
+            headline = "The model withheld its class interpretation for the analysed views."
+        else:
+            headline = "No usable image prediction is available."
     return {"entries": entries, "headline": headline,
             "scope": "Results from this upload round only. Earlier uploads are listed separately." if batch else "Latest image only; older records have no reliable upload-round identifier."}

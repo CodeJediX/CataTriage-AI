@@ -21,3 +21,11 @@ The models support retrospective research and demonstration. They do not establi
 The separate EfficientNet-B0 V3 fundus baseline reports 72.53% accuracy on 91 image-level test examples. Its four-class task is different; its score cannot be compared as if it were the same cataract grading task. Synthetic simulation model scores are generator/pipeline checks and are excluded from the real-data performance claims.
 
 Exact checkpoints, original baselines, metrics, validation-search records and selection hashes are in the corresponding model directories. No additional tuning followed the final v2 test results. More verified labels and independent contemporary cohorts are needed before stronger claims.
+
+## Output display and evidence tracing
+
+The application records which checkpoint was used, its dataset source where verified, the supplied model fields, median-imputed fields, and an image SHA-256 digest for uploaded images. The UI links the result to its dataset page and this model evidence. The digest identifies the exact uploaded byte sequence; it is not a clinical reference standard.
+
+The application withholds the displayed class interpretation under existing exploratory gates: top softmax score below 60% for the grade model, below 65% for the image fusion model, more than 25% missing grade-model fields, or an image brightness/contrast warning. These thresholds were not calibrated or clinically validated. The score distribution analyses in `reports/model_evaluation_v2/confidence_abstention_metrics.json` are descriptive and were not used to tune a threshold. A high score still does not establish correctness, and an abstention is not a negative result.
+
+Optional text AI can select only among precomputed schedule candidates. Its free-text explanations and advice are discarded. User-visible schedule reasons come from explicit doctor-recorded fields and current capacity/calendar checks. Guideline-informed review checks are keyword rules and must be verified against the original record; source links appear alongside them.
